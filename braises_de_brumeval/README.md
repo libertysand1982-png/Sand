@@ -1,0 +1,42 @@
+# Les Braises de Brumeval
+
+Petit RPG en 2D isométrique pixel, jouable dans le navigateur (HTML/CSS/JS, sans installation ni compilation).
+
+Le sorcier Malkar a volé la Flamme-Cœur. Choisis ton héros et pars la reprendre.
+
+## Héros
+
+- **Aldric, chevalier** : encaisse les coups, bouclier, Rempart, Jugement.
+- **Lyra, pyromancienne** : boule de feu, brûlure, Météore.
+- **Corvin, magicien errant** : soin, barrière, Étoile filante.
+
+## Contenu
+
+- Monde isométrique : village, forêt, rivière et pont, ruines, camp gobelin, antre de Malkar.
+- Dialogues à choix : Ysolde, Bors, Tobin le marchand, Grizzle le gobelin, la statue.
+- Combats au tour par tour : sorts, objets, statuts (brûlure, poison, étourdissement, garde), deux boss.
+- Trois fins selon tes choix. Sauvegarde automatique dans le navigateur.
+
+## Commandes
+
+- Flèches ou ZQSD : marcher (ou clic / toucher sur le sol)
+- E, Espace ou Entrée : parler, interagir
+- I : sac, M : son
+
+## Lancer le jeu
+
+Le jeu lit les pixels des sprites : il doit être servi par un petit serveur web local, pas ouvert directement en `file://`.
+
+```powershell
+cd braises_de_brumeval
+python -m http.server 8000
+```
+
+Puis ouvre http://localhost:8000 dans ton navigateur.
+
+## Fichiers
+
+- `index.html` : interface et styles
+- `data.js` : héros, ennemis, sorts, objets
+- `game.js` : moteur (monde, dialogues, combats, sons)
+- `assets/` : images tirées des packs de ce dépôt
