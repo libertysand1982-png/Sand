@@ -60,7 +60,7 @@ function bbox(img, sx = 0, sy = 0, w = img.width, h = img.height) {
   } catch (e) { return { x0: 0, y0: 0, x1: w - 1, y1: h - 1, cx: w / 2, cy: h / 2, w, h }; }
 }
 function computeBoxes() {
-  for (const k in SPRITES) { const sp = SPRITES[k], img = IMG[sp.anims.idle[0]]; if (img) BOX['s:' + k] = bbox(img, 0, 0, sp.fw, sp.fh); }
+  for (const k in SPRITES) { const sp = SPRITES[k], img = IMG[sp.anims.idle[0]]; if (img) BOX['s:' + k] = bbox(img, 0, sp.dirs ? sp.fh * 2 : 0, sp.fw, sp.fh); }
   for (const k in ENV) { const img = IMG['env/' + k]; if (img) BOX['e:' + k] = bbox(img); }
 }
 
@@ -72,21 +72,23 @@ function drawChar(g, key, anim, t, x, y, flip, scale = 1, o = {}) {
   const sp = SPRITES[key], a = animOf(key, anim), img = IMG[a[0]], b = BOX['s:' + key];
   if (!img || !b) return;
   let f = Math.floor(t * a[2]); f = o.hold ? Math.min(f, a[1] - 1) : f % a[1];
-  let src = img, sx = f * sp.fw;
+  let src = img, sx = f * sp.fw, sy = 0;
+  // planches directionnelles : la rangée remplace le miroir (0 face, 1 dos, 2 gauche, 3 droite)
+  if (sp.dirs) { sy = (o.row ?? (flip ? 2 : 3)) * sp.fh; flip = false; }
   if (o.tint || o.flash) {
     TMP.width = sp.fw; TMP.height = sp.fh;
-    tg.drawImage(img, sx, 0, sp.fw, sp.fh, 0, 0, sp.fw, sp.fh);
+    tg.drawImage(img, sx, sy, sp.fw, sp.fh, 0, 0, sp.fw, sp.fh);
     tg.globalCompositeOperation = 'source-atop';
     if (o.tint) { tg.globalAlpha = .38; tg.fillStyle = o.tint; tg.fillRect(0, 0, sp.fw, sp.fh); }
     if (o.flash) { tg.globalAlpha = clamp(o.flash, 0, 1); tg.fillStyle = '#fff'; tg.fillRect(0, 0, sp.fw, sp.fh); }
     tg.globalAlpha = 1; tg.globalCompositeOperation = 'source-over';
-    src = TMP; sx = 0;
+    src = TMP; sx = 0; sy = 0;
   }
   g.save();
   g.globalAlpha = o.alpha ?? 1;
   g.translate(Math.round(x), Math.round(y));
   if (flip) g.scale(-1, 1);
-  g.drawImage(src, sx, 0, sp.fw, sp.fh, Math.round(-b.cx * scale), Math.round(-(b.y1 + 1) * scale), sp.fw * scale, sp.fh * scale);
+  g.drawImage(src, sx, sy, sp.fw, sp.fh, Math.round(-b.cx * scale), Math.round(-(b.y1 + 1) * scale), sp.fw * scale, sp.fh * scale);
   g.restore();
 }
 function drawFx(g, key, frame, x, y, scale = 1, flip = false, alpha = 1) {
@@ -125,9 +127,10 @@ const ROUTES = [
   [[36, 34], [40, 29], [42, 23]],
   [[30, 30], [23, 32], [16, 33.5]],
   [[13, 13], [17, 9], [21.5, 6.5]],
+  [[42, 23], [41.5, 17], [40, 12.5]],
 ];
 const RIVER = [[-2, 32], [5, 27], [11, 22], [16, 16.5], [21, 11], [26, 6], [32, -2]];
-const VILLAGE = [36.5, 37.5], MEADOW = [41.5, 24.5], CAMP = [15.5, 33.5];
+const VILLAGE = [36.5, 37.5], MEADOW = [41.5, 24.5], CAMP = [15.5, 33.5], FORT = [39.5, 9.5];
 const iso = (u, v) => ({ x: (u - v) * HW + N * HW, y: (u + v) * HH });
 const tileOf = (x, y) => (inb(Math.floor(x), Math.floor(y)) ? T[I(Math.floor(x), Math.floor(y))] : 0);
 let BRIDGE = { x: 16, y: 16 };
@@ -149,7 +152,7 @@ function genWorld() {
       if (T[I(x, y)] !== 0 && Math.hypot(x + .5 - cx, y + .5 - cy) < r + (vnoise(x, y, 4) - .5) * 2.2) T[I(x, y)] = type;
   };
   circ(MEADOW[0], MEADOW[1], 5.5, 6);
-  circ(11, 11, 10, 4); circ(5, 5, 5, 4); circ(CAMP[0], CAMP[1], 3.2, 4);
+  circ(11, 11, 10, 4); circ(5, 5, 5, 4); circ(CAMP[0], CAMP[1], 3.2, 4); circ(FORT[0], FORT[1], 4.6, 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
     if (T[I(x, y)] !== 0 && polyDist(x + .5, y + .5, RIVER) < 1.25 + (vnoise(x, y, 3) - .5) * .8) T[I(x, y)] = 3;
   let bx = 0, by = 0, bn = 0;
@@ -180,10 +183,16 @@ function genWorld() {
   P('rock4', 12, 4); P('rock1', 4, 17); P('rock2', 19, 9); P('bones', 10, 7); P('statue_deer', 8, 16);
   P('burned1', 8, 10); P('burned2', 13, 6); P('broken1', 6, 16); P('burned1', 4, 8); P('burned2', 8, 4); P('burned1', 11, 4);
   P('cave', 4, 4); P('statue', 22, 5); P('fern1', 24, 4); P('fern2', 20, 4);
+  // fort orque de Gorrak
+  P('tent3', 36, 7, F); P('tent1', 42, 7, F); P('tent3', 43, 11, F); P('tent2', 35, 11, F);
+  P('logs', 38, 6); P('logs', 41, 5); P('anvil', 37, 9); P('barrel', 42, 9); P('barrel', 36, 13); P('crate', 43, 13); P('crate', 37, 5);
+  P('bones', 40, 11); P('burned1', 34, 8); P('burned2', 44, 8); P('burned1', 39, 4); P('broken1', 34, 13); P('broken1', 45, 12);
+  P('stump', 41, 14); P('rock2', 35, 5); P('orock1', 44, 5); P('lamp', 38, 12); P('lamp', 41, 8);
 
   // forêt
   const reserved = [[37.5, 43, 2.5], [VILLAGE[0], VILLAGE[1], 6.5], [MEADOW[0], MEADOW[1], 6], [CAMP[0], CAMP[1], 3.5], [BRIDGE.x, BRIDGE.y, 3],
-    [27.5, 22.5, 1.8], [21.5, 28.5, 1.8], [30.5, 25.5, 1.8], [22.5, 5.5, 2], [6.6, 6.6, 2.5], [14.3, 14.3, 2]];
+    [27.5, 22.5, 1.8], [21.5, 28.5, 1.8], [30.5, 25.5, 1.8], [22.5, 5.5, 2], [6.6, 6.6, 2.5], [14.3, 14.3, 2], [FORT[0], FORT[1], 6],
+    ...MAPFOES.map(m => [m.x, m.y, 1.6]), ...FAUNA.map(a => [a.hx, a.hy, 1.2])];
   const free = (x, y, pad) => {
     for (const [cx, cy, r] of reserved) if (Math.hypot(x + .5 - cx, y + .5 - cy) < r) return false;
     for (const r of ROUTES) if (polyDist(x + .5, y + .5, r) < pad) return false;
@@ -274,6 +283,7 @@ function buildGround() {
   const tint = (u, v, r, col) => { const p = iso(u, v); const gr = ig.createRadialGradient(p.x, p.y, 10, p.x, p.y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); ig.fillStyle = gr; ig.fillRect(0, 0, IW, IH); };
   tint(11, 11, 520, 'rgba(40,70,140,.28)');
   tint(5, 5, 300, 'rgba(70,20,90,.5)');
+  tint(FORT[0], FORT[1], 230, 'rgba(120,40,20,.32)');
   ig.globalCompositeOperation = 'source-over';
   // décalques au sol
   const decal = (n, u, v) => { const im = IMG['env/' + n], b = BOX['e:' + n]; if (!im || !b) return; const p = iso(u, v); ig.drawImage(im, Math.round(p.x - b.cx), Math.round(p.y - b.cy)); };
@@ -295,8 +305,37 @@ let S = null;
 function newState(hero) {
   const h = HEROES[hero];
   return { hero, lvl: 1, xp: 0, stats: { ...h.base }, hp: h.base.hp, mp: h.base.mp, gold: 30,
-    items: { potion: 2, ether: 1, ember: 0 }, pos: { x: 37.5, y: 42.5 }, flags: {}, defeated: [], t0: Date.now() };
+    items: { potion: 2, ether: 1, ember: 0 }, pos: { x: 37.5, y: 42.5 }, flags: {}, defeated: [], t0: Date.now(),
+    gear: [], equip: { weapon: null, armor: null, charm: null } };
 }
+
+// ------------------------------------------------------------------ équipement
+// les bonus sont ajoutés directement aux stats, donc les formules de combat n'ont pas à changer
+const canWear = id => { const e = EQUIP[id]; return !e.cls || e.cls.includes(S.hero); };
+const bonusText = b => Object.entries(b).map(([k, v]) => `${STAT_FR[k]} ${v > 0 ? '+' : ''}${v}`).join(', ');
+function applyGear(id, sign) {
+  for (const [k, v] of Object.entries(EQUIP[id].bonus)) S.stats[k] += v * sign;
+  S.hp = clamp(S.hp, 1, S.stats.hp); S.mp = clamp(S.mp, 0, S.stats.mp);
+}
+function equipGear(id) {
+  const e = EQUIP[id]; if (!e || !S.gear.includes(id) || !canWear(id)) return;
+  const cur = S.equip[e.slot];
+  if (cur) applyGear(cur, -1);
+  if (cur === id) { S.equip[e.slot] = null; hud(); return; }
+  S.equip[e.slot] = id; applyGear(id, 1);
+  // un bonus de PV/PM max se voit tout de suite
+  if (e.bonus.hp > 0) S.hp = Math.min(S.stats.hp, S.hp + e.bonus.hp);
+  if (e.bonus.mp > 0) S.mp = Math.min(S.stats.mp, S.mp + e.bonus.mp);
+  sfx('blip'); hud();
+}
+function giveGear(id, quiet) {
+  if (!EQUIP[id] || S.gear.includes(id)) return false;
+  S.gear.push(id);
+  if (!S.equip[EQUIP[id].slot] && canWear(id)) equipGear(id);
+  if (!quiet) { toast('Équipement : ' + EQUIP[id].name); sfx('coin'); }
+  save(); return true;
+}
+const gearIcon = id => `<img class="gi" src="assets/gear/${id}.png" alt="">`;
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.hero ? s : null; } catch (e) { return null; } }
 const H = () => HEROES[S.hero];
@@ -320,12 +359,68 @@ const MAPFOES = [
   { id: 'g1', x: 27.5, y: 22.5, group: ['goblin'] },
   { id: 'g2', x: 21.5, y: 28.5, group: ['goblin', 'mush'] },
   { id: 'g3', x: 30.5, y: 25.5, group: ['goblin', 'goblin'] },
+  { id: 'b1', x: 26.5, y: 35.5, group: ['boar'] },
+  { id: 'b2', x: 22.5, y: 37.5, group: ['boar', 'boar'], drop: 'ranger-boots' },
+  { id: 'o1', x: 40.5, y: 15.5, group: ['orc', 'orc'], drop: 'runed-bracers' },
+  { id: 'o2', x: 36.5, y: 10.5, group: ['shaman', 'orc'], drop: 'shadow-wand' },
+  { id: 'o3', x: 42.5, y: 12.5, group: ['berserk', 'shaman'], drop: 'runed-axe' },
+  { id: 'gorrak', x: 39.5, y: 7.5, group: ['gorrak', 'orc', 'shaman'], fixed: true, drop: 'war-cleaver' },
+  { id: 'b3', x: 39.5, y: 30.5, group: ['boar', 'mush'] },
   { id: 's1', x: 9.5, y: 13.5, group: ['skel', 'eye'] },
   { id: 's2', x: 15.5, y: 6.5, group: ['eye', 'eye'] },
   { id: 's3', x: 7.5, y: 10.5, group: ['skel', 'skel'] },
   { id: 'captain', x: 14.3, y: 14.3, group: ['captain', 'eye'], fixed: true },
   { id: 'malkar', x: 6.7, y: 6.7, group: ['malkar'], fixed: true },
-].map(f => ({ ...f, hx: f.x, hy: f.y, tx: f.x, ty: f.y, anim: 'idle', t: Math.random(), flip: true, cool: 0, wait: Math.random() * 2, sprite: FOES[f.group[0]].sprite, scale: FOES[f.group[0]].scale || 1, tint: FOES[f.group[0]].tint }));
+].map(f => ({ ...f, hx: f.x, hy: f.y, tx: f.x, ty: f.y, anim: 'idle', t: Math.random(), flip: true, cool: 0, wait: Math.random() * 2, sprite: FOES[f.group[0]].sprite, scale: FOES[f.group[0]].mapScale || FOES[f.group[0]].scale || 1, tint: FOES[f.group[0]].tint }));
+
+// faune : animaux paisibles qui se promènent et fuient le joueur
+const FAUNA_KINDS = {
+  deer: { walk: .8, run: 3.4, fear: 3.3, roam: 2.6, scale: 1.4 },
+  fox: { walk: 1.0, run: 3.3, fear: 2.6, roam: 3.2, scale: 1.15 },
+  hare: { walk: .7, run: 3.8, fear: 2.1, roam: 2.0, scale: 1 },
+};
+const FAUNA = [
+  ['deer', 41.5, 27.5], ['deer', 44.5, 24.5], ['deer', 27.5, 39.5], ['deer', 24.5, 31.5],
+  ['fox', 31.5, 30.5], ['fox', 19.5, 36.5], ['fox', 27.5, 19.5],
+  ['hare', 30.5, 43.5], ['hare', 25.5, 40.5], ['hare', 31.5, 41.5], ['hare', 38.5, 21.5], ['hare', 45.5, 27.5], ['hare', 35.5, 30.5],
+].map(([sprite, x, y], i) => ({ sprite, x, y, hx: x, hy: y, tx: x, ty: y, anim: 'idle', t: Math.random() * 3, row: 2 + (i % 2), wait: rnd(0, 3), fleeing: 0 }));
+function faceRow(vx, vy, row) {
+  const sx = vx - vy, sy = (vx + vy) / 2;
+  if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return row;
+  return Math.abs(sx) > Math.abs(sy) * 1.1 ? (sx < 0 ? 2 : 3) : (sy > 0 ? 0 : 1);
+}
+function updateFauna(dt) {
+  for (const a of FAUNA) {
+    const k = FAUNA_KINDS[a.sprite];
+    const pd = Math.hypot(player.x - a.x, player.y - a.y);
+    let vx = 0, vy = 0, spd = 0, anim = 'idle';
+    if (pd < k.fear) a.fleeing = 1.6;
+    if (a.fleeing > 0) {
+      a.fleeing -= dt;
+      vx = a.x - player.x; vy = a.y - player.y;
+      // s'il est trop loin de chez lui, il fuit en biais vers son foyer
+      if (Math.hypot(a.x - a.hx, a.y - a.hy) > 7) { vx += (a.hx - a.x) * .6; vy += (a.hy - a.y) * .6; }
+      spd = k.run; anim = 'run';
+      if (a.fleeing <= 0) { a.tx = a.x; a.ty = a.y; a.wait = rnd(1, 3); }
+    } else {
+      a.wait -= dt;
+      if (a.wait <= 0) {
+        const far = Math.hypot(a.x - a.hx, a.y - a.hy) > k.roam;
+        a.tx = far ? a.hx + rnd(-1, 1) : a.hx + rnd(-k.roam, k.roam); a.ty = far ? a.hy + rnd(-1, 1) : a.hy + rnd(-k.roam, k.roam);
+        a.wait = rnd(3, 7);
+      }
+      vx = a.tx - a.x; vy = a.ty - a.y;
+      if (Math.hypot(vx, vy) > .12) { spd = k.walk; anim = 'walk'; }
+    }
+    const l = Math.hypot(vx, vy);
+    if (spd && l > .01) {
+      const ok = moveEnt(a, vx / l * spd * dt, vy / l * spd * dt);
+      if (!ok) { a.tx = a.x; a.ty = a.y; if (a.fleeing > 0) { const ang = rnd(0, 6.28); moveEnt(a, Math.cos(ang) * spd * dt, Math.sin(ang) * spd * dt); } else anim = 'idle'; }
+      a.row = faceRow(vx, vy, a.row);
+    }
+    if (a.anim !== anim) { a.anim = anim; a.t = 0; }
+  }
+}
 
 // ------------------------------------------------------------------ chemin (A*)
 function nearestWalk(x, y) {
@@ -450,12 +545,13 @@ function objective() {
   else if (!f.bossDone) o = 'Affronte Malkar devant son antre, tout au nord.';
   else o = 'La Flamme-Cœur est sauvée.';
   if (f.mush === 'given') o += ` · Bonus : pré aux champignons ${['m1', 'm2'].filter(i => S.defeated.includes(i)).length}/2`;
+  if (f.orcQuest === 'given') o += f.orcFate ? ' · Bonus : retourne voir Bors' : ' · Bonus : le fort de Gorrak (nord-est)';
   return o;
 }
 
 // --- dialogues
 const SPK = { ysolde: ['Ysolde', 'mage'], bors: ['Capitaine Bors', 'guard'], tobin: ['Tobin le colporteur', 'merchant'], grizzle: ['Grizzle', 'goblin'],
-  captain: ['Capitaine des Os', 'skel'], malkar: ['Malkar', 'wiz'], narr: ['', null] };
+  captain: ['Capitaine des Os', 'skel'], malkar: ['Malkar', 'wiz'], gorrak: ['Gorrak le Rouge', 'berserk'], narr: ['', null] };
 let DLG = null;
 function talk(lines) {
   return new Promise(res => {
@@ -521,12 +617,16 @@ function bagHtml() {
   return `<h2>Sac de ${esc(H().name)}</h2><p class="mute">${esc(H().title)} · Niveau ${S.lvl} · ${S.gold} or</p>
   <table><tr><td>PV</td><td>${S.hp} / ${st.hp}</td></tr><tr><td>PM</td><td>${S.mp} / ${st.mp}</td></tr><tr><td>Force</td><td>${st.atk}</td></tr><tr><td>Magie</td><td>${st.mag}</td></tr><tr><td>Défense</td><td>${st.def}</td></tr></table>
   <h3>Objets</h3><div class="grid">${items.length ? items.map(([k, n]) => `<button class="btn" data-use="${k}" ${k === 'ember' ? 'disabled' : ''}>${esc(ITEMS[k].name)} ×${n} <span class="cost">${k === 'ember' ? 'combat' : 'Utiliser'}</span><br><small>${esc(ITEMS[k].desc)}</small></button>`).join('') : '<p class="mute">Ton sac est vide.</p>'}</div>
+  <h3>Équipement</h3><div class="grid">${Object.entries(SLOTS).map(([sl, lab]) => { const id = S.equip[sl]; return `<div class="slot">${id ? gearIcon(id) : '<span class="gi empty"></span>'}<span><small class="mute">${lab}</small><br><b>${id ? esc(EQUIP[id].name) : '—'}</b>${id ? `<br><small>${esc(bonusText(EQUIP[id].bonus))}</small>` : ''}</span></div>`; }).join('')}</div>
+  ${S.gear.length ? `<p class="mute">Touche une pièce pour l'équiper ou la retirer.</p><div class="grid">${S.gear.map(id => { const e = EQUIP[id], on = S.equip[e.slot] === id, ok = canWear(id); return `<button class="btn gearb${on ? ' on' : ''}" data-eq="${id}" ${ok ? '' : 'disabled'}>${gearIcon(id)}<span>${esc(e.name)}${on ? ' <span class="cost">porté</span>' : ''}<br><small>${ok ? esc(bonusText(e.bonus)) : 'Pas pour ta classe'}</small></span></button>`; }).join('')}</div>` : '<p class="mute">Aucune pièce d\'équipement. Tobin en vend, et certains ennemis en gardent sur eux.</p>'}
   <h3>Compétences</h3><div class="grid">${H().skills.map(s => `<div>${s.lvl <= S.lvl ? '' : '🔒 '}<b>${esc(s.name)}</b> <span class="cost">${s.cost ? s.cost + ' PM' : ''}</span><br><small>${s.lvl <= S.lvl ? esc(s.desc) : 'Niveau ' + s.lvl}</small></div>`).join('')}</div>
   <div class="row"><button class="btn" data-close="title">Écran titre</button><button class="btn gold" data-close="ok">Fermer</button></div>`;
 }
 async function openBag() {
   if (mode !== 'map') return;
   const r = await modal(bagHtml(), e => {
+    const g = e.target.closest('[data-eq]');
+    if (g) { equipGear(g.dataset.eq); save(); ui.mbox.innerHTML = bagHtml(); return; }
     const b = e.target.closest('[data-use]'); if (!b) return;
     useItemOutside(b.dataset.use); ui.mbox.innerHTML = bagHtml();
   });
@@ -542,11 +642,26 @@ function useItemOutside(k) {
 function shopHtml() {
   const disc = S.flags.discount || 0;
   return `<h2>Étal de Tobin</h2><p class="mute">Ta bourse : <b style="color:var(--gold)">${S.gold} or</b>${disc ? ` · remise ${Math.round(disc * 100)} %` : ''}</p>
-  <div class="grid">${Object.entries(ITEMS).map(([k, it]) => { const p = Math.round(it.price * (1 - disc)); return `<button class="btn" data-buy="${k}" ${S.gold < p ? 'disabled' : ''}>${esc(it.name)} <span class="cost" style="color:var(--gold)">${p} or</span><br><small>${esc(it.desc)} · tu en as ${S.items[k] || 0}</small></button>`; }).join('')}</div>
+  <h3>Consommables</h3><div class="grid">${Object.entries(ITEMS).map(([k, it]) => { const p = Math.round(it.price * (1 - disc)); return `<button class="btn" data-buy="${k}" ${S.gold < p ? 'disabled' : ''}>${esc(it.name)} <span class="cost" style="color:var(--gold)">${p} or</span><br><small>${esc(it.desc)} · tu en as ${S.items[k] || 0}</small></button>`; }).join('')}</div>
+  <h3>Équipement</h3><div class="grid">${Object.entries(EQUIP).filter(([id, e]) => e.price && canWear(id)).map(([id, e]) => {
+    const p = Math.round(e.price * (1 - disc)), own = S.gear.includes(id);
+    return `<button class="btn gearb" data-gear="${id}" ${own || S.gold < p ? 'disabled' : ''}>${gearIcon(id)}<span>${esc(e.name)} <span class="cost" style="color:var(--gold)">${own ? 'possédé' : p + ' or'}</span><br><small>${SLOTS[e.slot]} · ${esc(bonusText(e.bonus))}</small></span></button>`;
+  }).join('')}</div>
+  ${sellable().length ? `<h3>Revendre</h3><div class="grid">${sellable().map(id => `<button class="btn gearb" data-sell="${id}">${gearIcon(id)}<span>${esc(EQUIP[id].name)} <span class="cost" style="color:var(--gold)">+${sellPrice(id)} or</span><br><small>${canWear(id) ? esc(bonusText(EQUIP[id].bonus)) : 'Pas pour ta classe'}</small></span></button>`).join('')}</div>` : ''}
   <div class="row"><button class="btn gold" data-close="ok">Fermer</button></div>`;
 }
+const sellable = () => S.gear.filter(id => S.equip[EQUIP[id].slot] !== id);
+const sellPrice = id => Math.round((EQUIP[id].price || 120) * .4);
 function openShop() {
   return modal(shopHtml(), e => {
+    const sb = e.target.closest('[data-sell]');
+    if (sb) { const id = sb.dataset.sell; if (!sellable().includes(id)) return; S.gold += sellPrice(id); S.gear = S.gear.filter(x => x !== id); sfx('coin'); hud(); save(); ui.mbox.innerHTML = shopHtml(); return; }
+    const gb = e.target.closest('[data-gear]');
+    if (gb) {
+      const id = gb.dataset.gear, p = Math.round(EQUIP[id].price * (1 - (S.flags.discount || 0)));
+      if (S.gold < p || S.gear.includes(id)) return;
+      S.gold -= p; giveGear(id, true); sfx('coin'); toast(EQUIP[id].name + ' achetée'); hud(); ui.mbox.innerHTML = shopHtml(); return;
+    }
     const b = e.target.closest('[data-buy]'); if (!b) return;
     const k = b.dataset.buy, p = Math.round(ITEMS[k].price * (1 - (S.flags.discount || 0)));
     if (S.gold < p) return;
@@ -592,7 +707,23 @@ async function talkBors() {
     S.items.potion += 2; S.items.ether += 1; S.gold += 50; f.mush = 'done'; toast('+2 Potions, +1 Éther, +50 or'); sfx('coin'); save(); hud();
     return;
   }
+  if (f.orcFate && f.orcQuest !== 'done' && f.mush) {
+    await talk([['bors', f.orcFate === 'pact' ? 'Un pacte avec les orcs ?! Tobin est revenu avec toute sa marchandise. Je n\'y croyais pas.' : 'Le fort de Gorrak est vide ! Les caravanes vont enfin circuler.'],
+      ['bors', 'Le conseil m\'a confié ceci pour toi. La cape royale de Brumeval. Peu de gens l\'ont portée.']]);
+    f.orcQuest = 'done'; S.gold += 80; giveGear('royal-cape', true); toast('+80 or, Cape royale de Brumeval'); sfx('lvl'); save(); hud();
+    return;
+  }
+  if (f.mush && f.metYsolde && !f.orcQuest) {
+    const r = await talk([
+      ['bors', 'Encore une chose. Des orcs ont dressé un fort au nord-est, au-delà du pré aux champignons.'],
+      ['bors', "Leur chef, Gorrak le Rouge, pille les caravanes de Tobin. Sans caravanes, pas de potions.", [['J\'irai voir ce Gorrak.', 'y'], ['Plus tard.', 'n']]],
+    ]);
+    if (r === 'y') { f.orcQuest = 'given'; hud(); await talk([['bors', 'Suis le chemin qui monte au nord depuis le pré. Et méfie-toi de leurs chamanes : ils soignent leurs guerriers.']]); }
+    else await talk([['bors', 'Ne tarde pas trop. Tobin commence à manquer de tout.']]);
+    return;
+  }
   if (f.mush === 'given') return talk([['bors', "Il reste des champignons enragés dans le pré, à l'est du village."]]);
+  if (f.orcQuest === 'given') return talk([['bors', 'Le fort de Gorrak est au nord-est, au-delà du pré. Par la hache ou par la parole, règle ça.']]);
   if (f.mush === 'done') return talk([['bors', 'Grâce à toi, les vaches dorment tranquilles. Bonne route.']]);
   const r = await talk([
     ['bors', "Halte… Ah, c'est toi. Tu tombes bien."],
@@ -687,6 +818,59 @@ async function meetCaptain(mf) {
     onWin: async () => { S.flags.captainDone = 1; await talk([['narr', "Le capitaine s'effondre en poussière. Une lueur bleue s'élève de ses os, puis se dissipe dans la brume."]]); hud(); },
     onRetreat: () => { player.x = BRIDGE.x + 1.5; player.y = BRIDGE.y + 1.5; } });
 }
+function orcPeace(msg) {
+  S.flags.orcFate = 'pact';
+  for (const id of ['o1', 'o2', 'o3', 'gorrak']) if (!S.defeated.includes(id)) S.defeated.push(id);
+  toast(msg || 'Pacte conclu avec les orcs'); save(); hud();
+}
+async function meetGorrak(mf) {
+  const f = S.flags;
+  const special = {
+    knight: ["[Duel] Un duel d'honneur, toi et moi. Sans tes guerriers.", 'duel'],
+    fire: ['[Menace] Ta palissade est en bois, Gorrak. Moi, je suis en feu.', 'fire'],
+    wand: ["[Orc] Lok'tar, chef. Je viens parler, pas tuer.", 'speak'],
+  }[S.hero];
+  const opts = [["Tes orcs pillent les caravanes. Ça s'arrête aujourd'hui.", 'fight'], ['Pourquoi attaquer les caravanes ?', 'why'], special];
+  let r = await talk([
+    ['narr', 'Un orc immense, à la peau rouge sang, se lève de son trône de rondins. Sa hache fait la taille d\'une porte.'],
+    ['gorrak', 'GRAH ! Un petit humain dans le fort de Gorrak ? Tu viens mourir, ou tu viens payer ?', opts],
+  ]);
+  if (r === 'why') {
+    const o2 = [['Je vais arrêter Malkar. Laissez les caravanes tranquilles.', 'promise'], ['Assez parlé. En garde !', 'fight']];
+    if (S.gold >= 100) o2.splice(1, 0, ['[100 or] Prends ça, et laisse passer Tobin.', 'pay']);
+    r = await talk([['gorrak', 'Le sorcier Malkar a brûlé nos terres du nord. Les orcs ont faim. Les caravanes ont du pain. Simple.', o2]]);
+    if (r === 'promise') r = f.bossDone ? 'promised' : 'prove';
+  }
+  if (r === 'promised') {
+    await talk([['gorrak', 'Malkar… mort ? Par toi ? HAR ! Alors la forêt repoussera au nord.'], ['gorrak', 'Gorrak garde sa parole. Plus de caravanes. Et prends ça : une lame pour un chef.']]);
+    orcPeace(); giveGear('war-cleaver'); return;
+  }
+  if (r === 'pay') {
+    S.gold -= 100; sfx('coin');
+    await talk([['gorrak', 'De l\'or ! Gorrak achète du pain, pas besoin de caravanes. Marché conclu, petit humain.']]);
+    orcPeace(); hud(); return;
+  }
+  if (r === 'speak') {
+    await talk([['gorrak', "Un humain qui parle la langue des clans ?! Lok'tar, chaman."], ['gorrak', 'Gorrak écoute. Tu arrêtes le sorcier, Gorrak laisse les caravanes. Prends ces brassards : ils protègent ceux qui parlent vrai.']]);
+    orcPeace(); giveGear('runed-bracers'); return;
+  }
+  const onWin = async () => {
+    f.orcFate = 'beaten';
+    for (const id of ['o1', 'o2', 'o3']) if (!S.defeated.includes(id)) S.defeated.push(id);
+    await talk([['narr', 'Gorrak pose un genou à terre. Autour de lui, les orcs baissent leurs armes et quittent le fort en silence.']]); hud();
+  };
+  const back = () => { player.x = FORT[0] + .5; player.y = FORT[1] + 6; player.path = []; };
+  if (r === 'duel' || r === 'prove') {
+    await talk([['gorrak', r === 'duel' ? 'Un duel ? HAR ! Gorrak aime ce petit humain. Personne n\'intervient !' : 'Des promesses… Prouve ta force d\'abord. Toi contre Gorrak, seul à seul !']]);
+    startBattle(['gorrak'], { id: 'gorrak', bg: 'fort', boss: true, noFlee: false, onWin: async () => {
+      await talk([['gorrak', 'Grrr… Tu frappes fort, petit humain. Gorrak respecte la force. Les caravanes passeront.']]);
+      orcPeace('Gorrak respecte ta force'); }, onRetreat: back });
+    return;
+  }
+  if (r === 'fire') await talk([['gorrak', 'HAR ! Les orcs n\'ont pas peur du feu !'], ['narr', 'Pourtant, tu vois deux guerriers reculer d\'un pas. Ils entrent au combat déjà roussis.']]);
+  else await talk([['gorrak', 'Alors viens ! Guerriers, au fendoir !']]);
+  startBattle(mf.group, { id: 'gorrak', bg: 'fort', boss: true, burnAll: r === 'fire', onWin, onRetreat: back });
+}
 async function meetMalkar() {
   const who = { knight: 'un chevalier en ferraille', fire: 'une apprentie des Braises', wand: 'un vagabond à bâton' }[S.hero];
   const opts = [['Rends la Flamme, Malkar.', 'a'], ['Tu aurais pu la partager au lieu de la voler.', 'b']];
@@ -711,6 +895,8 @@ async function ending() {
   if (f.grizzle === 'spared') lines.push(['narr', 'Le lendemain, les gobelins de Grizzle aident à replanter la forêt brûlée. Brumeval n\'avait jamais vu ça.']);
   else if (f.grizzle === 'killed') lines.push(['narr', 'Au camp gobelin, plus rien ne bouge. La paix a eu un prix.']);
   else lines.push(['narr', 'On raconte que Grizzle ne s\'approche plus jamais d\'un feu de camp.']);
+  if (f.orcFate === 'pact') lines.push(['narr', 'Au nord-est, les orcs de Gorrak escortent désormais les caravanes de Tobin. Contre un peu de pain.']);
+  else if (f.orcFate === 'beaten') lines.push(['narr', 'Le fort de Gorrak tombe peu à peu en ruine. Les caravanes passent sans crainte.']);
   if (f.statue === 'pray') lines.push(['narr', 'Sur le chemin du retour, la statue de la Mère semble te sourire.']);
   if (f.statue === 'gem') lines.push(['narr', 'Mais la gemme rouge pèse dans ta poche. Parfois, la nuit, elle murmure avec la voix de Malkar…']);
   await talk(lines);
@@ -752,6 +938,7 @@ function areaAt(x, y) {
   if (Math.hypot(x - VILLAGE[0], y - VILLAGE[1]) < 7.5) return 'Brumeval';
   if (Math.hypot(x - MEADOW[0], y - MEADOW[1]) < 6.5) return 'Pré aux champignons';
   if (Math.hypot(x - CAMP[0], y - CAMP[1]) < 5) return 'Camp gobelin';
+  if (Math.hypot(x - FORT[0], y - FORT[1]) < 6.5) return 'Fort de Gorrak';
   if (x + y < 15) return 'Antre de Malkar';
   if (x + y < 31) return "Ruines d'Azur";
   return 'Bois Murmurant';
@@ -797,6 +984,7 @@ function updateMap(dt) {
 
   const an = areaAt(player.x, player.y);
   if (an !== areaName) { if (areaName) toast(an); areaName = an; }
+  updateFauna(dt);
 
   // monstres de la carte
   for (const f of MAPFOES) {
@@ -805,9 +993,10 @@ function updateMap(dt) {
     const d = Math.hypot(player.x - f.x, player.y - f.y);
     if (f.fixed) {
       f.flip = player.x - player.y < f.x - f.y;
-      if (d < (f.id === 'malkar' ? 2.8 : 2.2) && f.cool <= 0 && mode === 'map') {
+      if (d < (f.id === 'malkar' ? 2.8 : f.id === 'gorrak' ? 2.6 : 2.2) && f.cool <= 0 && mode === 'map') {
         f.cool = 2;
         if (f.id === 'captain') { meetCaptain(f); return; }
+        if (f.id === 'gorrak') { meetGorrak(f); return; }
         if (f.id === 'malkar') { meetMalkar(); return; }
       }
       continue;
@@ -821,11 +1010,11 @@ function updateMap(dt) {
     }
     const l = Math.hypot(vx, vy);
     let m = false;
-    if (spd && l > .05) { m = moveEnt(f, vx / l * spd * dt, vy / l * spd * dt); if (Math.abs(vx - vy) > .05) f.flip = (vx - vy) < 0; }
-    const want2 = m ? 'walk' : 'idle';
+    if (spd && l > .05) { m = moveEnt(f, vx / l * spd * dt, vy / l * spd * dt); if (Math.abs(vx - vy) > .05) f.flip = (vx - vy) < 0; f.row = faceRow(vx, vy, f.row ?? 2); }
+    const want2 = m ? (spd > 2 && SPRITES[f.sprite].anims.run ? 'run' : 'walk') : 'idle';
     if (f.anim !== want2) { f.anim = want2; f.t = 0; }
     if (d < .75 && f.cool <= 0 && mode === 'map') {
-      startBattle(f.group, { id: f.id, bg: f.id[0] === 'm' ? 'meadow' : f.id[0] === 's' ? 'ruins' : 'forest', mapFoe: f });
+      startBattle(f.group, { id: f.id, bg: f.id[0] === 'm' ? 'meadow' : f.id[0] === 's' ? 'ruins' : f.id[0] === 'o' ? 'fort' : 'forest', mapFoe: f });
       return;
     }
   }
@@ -860,6 +1049,7 @@ function drawMap(time) {
   for (const o of OBJ) if (!o.decal && inView(o.u, o.v)) L.push({ d: o.depth, o, k: 'obj' });
   for (const n of NPCS) if ((!n.cond || n.cond()) && inView(n.x, n.y)) L.push({ d: n.x + n.y, o: n, k: 'npc' });
   for (const f of MAPFOES) if (!S.defeated.includes(f.id) && inView(f.x, f.y)) L.push({ d: f.x + f.y, o: f, k: 'foe' });
+  for (const a of FAUNA) if (inView(a.x, a.y)) L.push({ d: a.x + a.y, o: a, k: 'fauna' });
   L.push({ d: player.x + player.y, o: player, k: 'pl' });
   if (!S.flags.barrierOpen) L.push({ d: BRIDGE.x + BRIDGE.y + .5, k: 'bar' });
   L.sort((a, b) => a.d - b.d);
@@ -876,14 +1066,17 @@ function drawMap(time) {
       const g2 = ctx.createRadialGradient(q.x - cx, q.y - cy - 20, 4, q.x - cx, q.y - cy - 20, 70); g2.addColorStop(0, 'rgba(150,80,255,.45)'); g2.addColorStop(1, 'rgba(150,80,255,0)');
       ctx.fillStyle = g2; ctx.fillRect(q.x - cx - 80, q.y - cy - 100, 160, 160); ctx.restore();
       drawFx(ctx, 'sigil', time * 8 % 8, q.x - cx, q.y - cy - 22 + Math.sin(time * 2) * 3, 1.1);
+    } else if (it.k === 'fauna') {
+      const e = it.o, q = iso(e.x, e.y);
+      drawChar(ctx, e.sprite, e.anim, time + e.t, q.x - cx, q.y - cy, false, FAUNA_KINDS[e.sprite].scale, { row: e.row });
     } else {
       const e = it.o, q = iso(e.x, e.y);
       const sc = it.k === 'foe' ? e.scale : 1;
       const key = it.k === 'pl' ? H().sprite : e.sprite;
-      drawShadow(q.x - cx, q.y - cy, 9 * sc);
+      if (!SPRITES[key].dirs) drawShadow(q.x - cx, q.y - cy, 9 * sc);
       const fly = key === 'eye' ? -14 + Math.sin(time * 4 + e.x) * 2 : 0;
       const blink = it.k === 'foe' && e.cool > 0 && Math.floor(time * 10) % 2;
-      drawChar(ctx, key, e.anim || 'idle', time + (e.t || 0), q.x - cx, q.y - cy + fly, !!e.flip, sc, { tint: e.tint, alpha: blink ? .45 : 1 });
+      drawChar(ctx, key, e.anim || 'idle', time + (e.t || 0), q.x - cx, q.y - cy + fly, !!e.flip, sc, { tint: e.tint, alpha: blink ? .45 : 1, row: e.row });
       if (it.k === 'foe' && FOES[e.group[0]].boss) { ctx.fillStyle = '#ff5a5a'; ctx.font = '8px "Pixelify Sans",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', Math.round(q.x - cx), Math.round(q.y - cy - BOX['s:' + key].h * sc - 6 + Math.sin(time * 5) * 2)); }
     }
   }
@@ -909,8 +1102,8 @@ function drawMap(time) {
 
 // ------------------------------------------------------------------ combat
 let B = null;
-const BGS = { meadow: 'bg/meadow', forest: 'bg/forest', ruins: 'bg/dusk', lair: 'bg/night' };
-const TINT = { meadow: null, forest: null, ruins: 'rgba(30,50,120,.28)', lair: 'rgba(60,10,70,.5)' };
+const BGS = { meadow: 'bg/meadow', forest: 'bg/forest', ruins: 'bg/dusk', lair: 'bg/night', fort: 'bg/night' };
+const TINT = { meadow: null, forest: null, ruins: 'rgba(30,50,120,.28)', lair: 'rgba(60,10,70,.5)', fort: 'rgba(190,60,15,.36)' };
 function makeFoe(k) {
   const d = FOES[k];
   return { k, name: d.name, sprite: d.sprite, hp: d.hp, max: d.hp, atk: d.atk, mag: d.mag || d.atk, def: d.def, xp: d.xp, gold: d.gold, skills: d.skills, scale: d.scale || 1, tint: d.tint, boss: d.boss,
@@ -921,6 +1114,7 @@ function startBattle(group, opts) {
   show(ui.prompt, false); player.path = []; keys.clear();
   const foes = group.map(makeFoe);
   if (opts.weak) for (const f of foes) { f.def = 3; f.hp = Math.round(f.max * .85); }
+  if (opts.burnAll) for (const f of foes) { f.status.burn = { turns: 3 }; f.hp = Math.round(f.hp * .9); }
   B = { foes, hero: { anim: 'idle', t: 0, once: false, then: 'idle', flash: 0, x: 0, y: 0, status: {}, dead: false },
     fx: [], opts, busy: true, view: 'main', pending: null, shake: 0, over: false, start: { hp: S.hp, mp: S.mp, items: { ...S.items } } };
   scene = 'battle'; mode = 'battle';
@@ -940,7 +1134,7 @@ function layoutBattle(init) {
   GROUND_Y = Math.round(clamp(VH - uiH - 18, VH * .45, VH * .86));
   if (init || !B.hero.moving) { B.hero.x = Math.round(VW * .24); B.hero.y = GROUND_Y; }
   const n = B.foes.length;
-  const xs = n === 1 ? [.73] : n === 2 ? [.66, .84] : [.6, .74, .88];
+  const xs = n === 1 ? [.73] : n === 2 ? [.66, .84] : [.56, .72, .88];
   B.foes.forEach((f, i) => { if (!f.moving) { f.x = Math.round(VW * xs[i]); f.y = GROUND_Y - (n === 3 && i === 1 ? 10 : 0); } f.hx = Math.round(VW * xs[i]); });
 }
 function blog(t) { ui.blog.textContent = t; show(ui.blog, true); }
@@ -1146,7 +1340,7 @@ async function heroTurnStart() {
   S.mp = Math.min(S.stats.mp, S.mp + regen);
   bParty();
   if (B.hero.status.stun) {
-    delete B.hero.status.stun; blog(`${H().name} est entravé et ne peut pas agir !`); await wait(1000); return foesTurn();
+    delete B.hero.status.stun; blog(`${H().name} perd son tour !`); await wait(1000); return foesTurn();
   }
   B.busy = false; B.view = 'main'; blog(`À toi, ${H().name}.`); bMenu();
 }
@@ -1170,15 +1364,42 @@ async function foeAct(f) {
   if ((f.k === 'goblin' || f.k === 'grizzle') && r < .22 && S.gold > 0) act = 'steal';
   if (f.k === 'eye' && r < .3) act = 'gaze';
   if (f.k === 'skel' && r < .2 && !f.status.guard) act = 'guard';
+  if (f.k === 'boar' && r < .35) act = 'charge';
+  if (f.k === 'orc' && r < .3) act = 'cleave';
+  if (f.k === 'berserk' && r < .3) act = 'frenzy';
+  if (f.k === 'gorrak') act = (!f.used.warcry && f.hp < f.max * .5) ? 'warcry' : r < .35 ? 'frenzy' : 'atk';
+  if (f.k === 'shaman') {
+    const hurt = B.foes.filter(o => !o.dead && o.hp < o.max * .55).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    act = hurt && r < .7 ? 'mend' : r < .6 ? 'hex' : 'atk';
+    if (act === 'mend') f.mendT = hurt;
+  }
   if (f.k === 'captain') act = r < .3 ? 'bonecrush' : r < .42 && !f.status.guard ? 'guard' : 'atk';
   if (f.k === 'malkar') act = (!f.used.ritual && f.hp < f.max * .4) ? 'ritual' : r < .38 ? 'inferno' : r < .62 ? 'chains' : 'bolt';
   const hero = B.hero;
-  const names = { spores: 'Spores toxiques', steal: 'Vol à la tire', gaze: 'Regard perçant', guard: 'Garde osseuse', bonecrush: 'Broie-os', inferno: 'Brasier infernal', chains: 'Chaînes de ronces', ritual: 'Rituel de sang', bolt: 'Trait de feu', atk: 'Attaque' };
+  const names = { spores: 'Spores toxiques', steal: 'Vol à la tire', gaze: 'Regard perçant', guard: 'Garde osseuse', bonecrush: 'Broie-os', inferno: 'Brasier infernal', chains: 'Chaînes de ronces', ritual: 'Rituel de sang', bolt: 'Trait de feu', charge: 'Charge furieuse', cleave: 'Fendoir', frenzy: 'Frénésie', warcry: 'Cri de guerre', hex: 'Maléfice', mend: 'Onguent tribal', atk: f.k === 'boar' ? 'Coup de boutoir' : 'Attaque' };
   blog(`${f.name} : ${names[act]}`);
   if (act === 'guard') { f.status.guard = 2; fxAnim('sigil', f.x, f.y - 30, 1.2); sfx('magic'); pop(f.x, topOf(f) - 4, 'Défense +', '#9fd0ff'); await wait(800); return; }
   if (act === 'ritual') {
     f.used.ritual = 1; setAnim(f, 'atk'); fxAnim('sigil', f.x, f.y - 40, 2); sfx('heal');
     const h = Math.round(f.max * .2); f.hp = Math.min(f.max, f.hp + h); pop(f.x, topOf(f) - 4, '+' + h, '#7fe08a'); await wait(1100); return;
+  }
+  if (act === 'warcry') {
+    f.used.warcry = 1; f.atk = Math.round(f.atk * 1.3); setAnim(f, 'atk2'); B.shake = 6; sfx('hurt');
+    fxAnim('spikes', f.x, f.y - 20, 2); pop(f.x, topOf(f) - 4, 'Rage ! Attaque +30 %', '#ff7a5a'); await wait(1100); return;
+  }
+  if (act === 'mend') {
+    const t = f.mendT && !f.mendT.dead ? f.mendT : f;
+    setAnim(f, 'heal'); sfx('heal'); await wait(animDur('shaman', 'heal') * .5);
+    fxAnim('hearts', t.x, t.y - 30, 1.3);
+    const h = Math.round(t.max * .3); t.hp = Math.min(t.max, t.hp + h); pop(t.x, topOf(t) - 4, '+' + h, '#7fe08a');
+    await wait(700); return;
+  }
+  if (act === 'hex') {
+    setAnim(f, 'cast'); await wait(animDur('shaman', 'cast') * .55);
+    sfx('magic'); fxAnim('roots', hero.x, hero.y - 22, 1.4); await wait(350);
+    heroHit(f.mag * 1.6);
+    if (Math.random() < .35) { hero.status.poison = { turns: 3 }; pop(hero.x, heroTop() - 18, 'Maudit', '#9be35a'); }
+    await wait(500); return;
   }
   if (f.k === 'malkar') {
     setAnim(f, 'atk'); const dur = animDur('wiz', 'atk'); await wait(dur * .45);
@@ -1196,10 +1417,18 @@ async function foeAct(f) {
   }
   // monstres de corps à corps
   const flies = f.k === 'eye';
-  setAnim(f, 'walk', false); await moveTo(f, hero.x + 44 * BS, 320);
-  setAnim(f, 'atk'); const dur = animDur(f.sprite, 'atk');
+  const charging = act === 'charge';
+  setAnim(f, charging ? 'run' : 'walk', false); await moveTo(f, hero.x + (charging ? 30 : 44) * BS, charging ? 220 : 320);
+  const swing = act === 'cleave' ? 'atk2' : 'atk';
+  setAnim(f, swing); const dur = animDur(f.sprite, swing);
   await wait(dur * .62);
   let mult = 1, o = {};
+  if (charging) { mult = 1.4; B.shake = 7; if (Math.random() < .25 && !hero.status.guard) { hero.status.stun = 1; pop(hero.x, heroTop() - 18, 'Renversé !', '#ffd54a'); } }
+  if (act === 'cleave') { mult = 1.35; B.shake = 5; }
+  if (act === 'frenzy') {
+    mult = .75; sfx('slash'); heroHit(f.atk * 1.8 * mult); await wait(320);
+    setAnim(f, 'atk2'); await wait(animDur(f.sprite, 'atk2') * .6);
+  }
   if (act === 'spores') { mult = .6; fxAnim('puff', hero.x, hero.y - 30, 1); }
   if (act === 'gaze') { o.pierce = true; }
   if (act === 'bonecrush') { mult = 1.5; fxAnim('spikes', hero.x, hero.y - 22, 1.5); }
@@ -1234,7 +1463,10 @@ async function victory() {
   blog('Victoire !');
   const opts = B.opts;
   if (opts.id === 'malkar') { endBattle('win'); return; }
-  await modal(`<h2>Victoire !</h2><p>+${xp} XP · +${gold} or</p>${ups.map(u => `<p style="color:var(--xp)">${esc(u)}</p>`).join('')}<div class="row"><button class="btn gold" data-close="ok">Continuer</button></div>`);
+  const mf = MAPFOES.find(m => m.id === opts.id), drop = opts.drop || (mf && mf.drop);
+  let loot = '';
+  if (drop && giveGear(drop, true)) loot = `<p class="slot" style="justify-content:center">${gearIcon(drop)}<span>Butin : <b style="color:var(--gold)">${esc(EQUIP[drop].name)}</b><br><small>${canWear(drop) ? esc(bonusText(EQUIP[drop].bonus)) + (S.equip[EQUIP[drop].slot] === drop ? ' · équipé' : ' · dans ton sac') : 'Pas pour ta classe : Tobin te la rachètera'}</small></span></p>`;
+  await modal(`<h2>Victoire !</h2><p>+${xp} XP · +${gold} or</p>${loot}${ups.map(u => `<p style="color:var(--xp)">${esc(u)}</p>`).join('')}<div class="row"><button class="btn gold" data-close="ok">Continuer</button></div>`);
   endBattle('win');
 }
 async function defeat() {
@@ -1299,7 +1531,7 @@ function drawBattle(time, dt) {
     const a = animOf(key, e.anim);
     if (e.once && e.t * a[2] >= a[1]) { if (e.then) { e.anim = e.then; e.t = 0; e.once = false; } }
     const hold = e.once && !e.then;
-    drawShadow(e.x, e.y + 2, 12 * sc);
+    if (!SPRITES[key].dirs) drawShadow(e.x, e.y + 2, 12 * sc);
     const fly = key === 'eye' ? -22 * BS + Math.sin(time * 4 + e.x) * 3 : 0;
     drawChar(ctx, key, e.anim, e.t, e.x, e.y + fly, foe ? (e.flip !== false) : !!e.flip, sc, { tint: e.tint, flash: e.flash, hold, alpha: foe && e.dead ? clamp(1 - (e.t - .6), 0, 1) : 1 });
     if (foe && !e.dead) {
@@ -1389,6 +1621,7 @@ async function newGame(hero) {
 }
 function continueGame(saved) {
   S = saved;
+  S.gear = S.gear || []; S.equip = S.equip || { weapon: null, armor: null, charm: null };
   player.x = S.pos.x; player.y = S.pos.y; player.path = [];
   if (!canStand(player.x, player.y)) { player.x = 36.5; player.y = 39.5; }
   for (const f of MAPFOES) { f.x = f.hx; f.y = f.hy; f.cool = 2; }
@@ -1511,9 +1744,9 @@ async function boot(data) {
   // vérification : tout est atteignable une fois le pont ouvert
   if (location.hash === '#debug') {
     S = { flags: { barrierOpen: 1 } };
-    for (const [n, x, y] of [['ysolde', 35, 38], ['grizzle', 15, 33], ['statue', 22, 6], ['malkar', 7, 7], ['m2', 43, 21]]) if (!findPath(37, 42, x, y).length) console.warn('injoignable', n);
+    for (const [n, x, y] of [['ysolde', 35, 38], ['grizzle', 15, 33], ['statue', 22, 6], ['malkar', 7, 7], ['m2', 43, 21], ['gorrak', 39, 8], ['o1', 40, 15], ['o2', 36, 10], ['o3', 42, 12], ['b1', 26, 35], ['b2', 22, 37], ['b3', 39, 30]]) if (!findPath(37, 42, x, y).length) console.warn('injoignable', n);
     S = null;
-    if (location.hash === '#debug') window.__G = { player, NPCS, MAPFOES, findPath, walkTile, nearestInteract, startBattle, get S() { return S; }, get mode() { return mode; }, get B() { return B; } };
+    if (location.hash === '#debug') window.__G = { player, NPCS, MAPFOES, FAUNA, walkOK: (x, y) => { const s0 = S; S = { flags: { barrierOpen: 1 } }; const r = walkTile(x, y); S = s0; return r; }, findPath, walkTile, nearestInteract, startBattle, get S() { return S; }, get mode() { return mode; }, get B() { return B; } };
   }
   show($('loading'), false);
   if (data && data.S && data.S.hero) continueGame(data.S);

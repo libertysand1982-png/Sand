@@ -12,10 +12,13 @@ Le sorcier Malkar a volé la Flamme-Cœur. Choisis ton héros et pars la reprend
 
 ## Contenu
 
-- Monde isométrique : village, forêt, rivière et pont, ruines, camp gobelin, antre de Malkar.
-- Dialogues à choix : Ysolde, Bors, Tobin le marchand, Grizzle le gobelin, la statue.
-- Combats au tour par tour : sorts, objets, statuts (brûlure, poison, étourdissement, garde), deux boss.
-- Trois fins selon tes choix. Sauvegarde automatique dans le navigateur.
+- Monde isométrique : village, forêt, rivière et pont, ruines, camp gobelin, fort de Gorrak, antre de Malkar.
+- Faune vivante : cerfs, renards et lièvres errent et fuient à ton approche ; des sangliers chargent en combat.
+- Fort orque (nord-est) : guerriers, berserkers, chamanes qui soignent et maudissent, et le chef Gorrak le Rouge. Quête bonus de Bors ; on peut le combattre, le payer, le défier en duel ou négocier selon le héros.
+- Équipement : arme, armure, accessoire. Achat et revente chez Tobin, butin sur certains ennemis, bonus de stats visibles dans le sac.
+- Dialogues à choix : Ysolde, Bors, Tobin le marchand, Grizzle le gobelin, Gorrak, la statue.
+- Combats au tour par tour : sorts, objets, statuts (brûlure, poison, étourdissement, garde), trois boss.
+- Plusieurs fins selon tes choix. Sauvegarde automatique dans le navigateur.
 
 ## Commandes
 
@@ -37,6 +40,6 @@ Puis ouvre http://localhost:8000 dans ton navigateur.
 ## Fichiers
 
 - `index.html` : interface et styles
-- `data.js` : héros, ennemis, sorts, objets
+- `data.js` : héros, ennemis, sorts, objets, équipement
 - `game.js` : moteur (monde, dialogues, combats, sons)
 - `assets/` : images tirées des packs de ce dépôt
