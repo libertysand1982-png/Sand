@@ -1399,16 +1399,16 @@ function worldMapComp() {
 }
 // marqueurs vivants : pierres, fléaux, coffres, bandes ennemies, le héros
 function drawMarkers(g, s, ox, oy, big) {
-  const P = (u, v) => mapPt(u, v, s, ox, oy), k = s / WM.s;
+  const P = (u, v) => mapPt(u, v, s, ox, oy), k = s / WM.s, U = big ? WM.ui || 1 : 1;
   g.save(); g.textAlign = 'center';
   if (big) for (const [t, u, v, sz] of MAP_LABELS) if (seenAt(u, v)) {
     const p = P(u, v);
-    g.font = `${[13, 19, 22][sz]}px "IM Fell English SC", Georgia, serif`;
-    g.lineWidth = 3; g.strokeStyle = 'rgba(236,222,186,.8)'; g.strokeText(t, p.x, p.y); g.fillStyle = sz === 2 ? 'rgba(70,40,20,.85)' : INK; g.fillText(t, p.x, p.y);
+    g.font = `${Math.round([13, 19, 22][sz] * U)}px "IM Fell English SC", Georgia, serif`;
+    g.lineWidth = 3 * U; g.strokeStyle = 'rgba(236,222,186,.8)'; g.strokeText(t, p.x, p.y); g.fillStyle = sz === 2 ? 'rgba(70,40,20,.85)' : INK; g.fillText(t, p.x, p.y);
   }
   for (const w of WAYSTONES) {
     if (!seenAt(w.x, w.y)) continue;
-    const p = P(w.x + .5, w.y + .5), on = S.flags['ws_' + w.id], r = big ? 6 : Math.max(3, 6 * k);
+    const p = P(w.x + .5, w.y + .5), on = S.flags['ws_' + w.id], r = big ? 6 * U : Math.max(3, 6 * k);
     g.fillStyle = on ? '#3f8fb8' : '#8f8a7a'; g.strokeStyle = INK; g.lineWidth = 1.2;
     g.beginPath(); g.moveTo(p.x, p.y - r); g.lineTo(p.x + r * .7, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r * .7, p.y); g.closePath(); g.fill(); g.stroke();
   }
@@ -1416,20 +1416,20 @@ function drawMarkers(g, s, ox, oy, big) {
     if (!seenAt(f.hx, f.hy)) continue;
     const dead = S.defeated.includes(f.id), p = P(f.hx, f.hy);
     if (f.fixed) {
-      const r = big ? 7 : Math.max(3.5, 7 * k);
-      g.strokeStyle = dead ? '#6f6a5a' : '#8c1d18'; g.lineWidth = big ? 2.2 : 1.5;
+      const r = big ? 7 * U : Math.max(3.5, 7 * k);
+      g.strokeStyle = dead ? '#6f6a5a' : '#8c1d18'; g.lineWidth = big ? 2.2 * U : 1.5;
       g.beginPath(); g.moveTo(p.x - r, p.y - r); g.lineTo(p.x + r, p.y + r); g.moveTo(p.x + r, p.y - r); g.lineTo(p.x - r, p.y + r); g.stroke();
       if (!dead) { g.fillStyle = '#8c1d18'; g.beginPath(); g.arc(p.x, p.y, r * .45, 0, 7); g.fill(); }
     } else if (f.on && Math.hypot(player.x - f.x, player.y - f.y) < 16) {
       // bande ennemie repérée : petit fanion rouge
-      const q = P(f.x, f.y), h = big ? 12 : 8;
+      const q = P(f.x, f.y), h = big ? 12 * U : 8;
       g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x, q.y - h); g.stroke();
       g.fillStyle = (f.lvl || 1) - S.lvl >= 3 ? '#8c1d18' : '#b4552a'; g.beginPath(); g.moveTo(q.x, q.y - h); g.lineTo(q.x + h * .6, q.y - h * .75); g.lineTo(q.x, q.y - h * .5); g.closePath(); g.fill();
     }
   }
   if (big) for (const c of CHESTS) if (seenAt(c.x, c.y) && !S.opened.includes(c.id)) { const p = P(c.x, c.y); g.fillStyle = '#b8862e'; g.strokeStyle = INK; g.lineWidth = 1; g.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 2, 6, 4); g.strokeRect(Math.round(p.x) - 3.5, Math.round(p.y) - 2.5, 7, 5); }
   // le héros : écu à sa couleur
-  const p = P(player.x, player.y), r = big ? 8 : 5, pulse = 1 + Math.sin(TIME * 5) * .12;
+  const p = P(player.x, player.y), r = big ? 8 * U : 5, pulse = 1 + Math.sin(TIME * 5) * .12;
   if (big && player.path.length) { g.save(); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(140,29,24,.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p.x, p.y); for (const [u, v] of player.path) { const q = P(u + .5, v + .5); g.lineTo(q.x, q.y); } g.stroke(); g.restore(); }
   g.translate(p.x, p.y - r * .3); g.scale(pulse, pulse);
   g.fillStyle = '#9b2a1f'; g.strokeStyle = INK; g.lineWidth = 1.6;
@@ -1439,33 +1439,85 @@ function drawMarkers(g, s, ox, oy, big) {
 }
 function mapHtml() {
   const ws = WAYSTONES.filter(w => S.flags['ws_' + w.id]);
-  return `<div class="wmap"><canvas id="bigmap" width="${WM.w}" height="${WM.h}"></canvas></div>
-  <p class="mute" id="maphint">Clique sur un lieu exploré pour t'y rendre (marche forcée). ◆ pierre de passage · ✕ fléau ou chef · fanion : bande ennemie proche.</p>
+  return `<div class="wmap"><canvas id="bigmap" width="${WM.w}" height="${WM.h}"></canvas>
+  <div class="mapctl"><button class="btn" data-mz="1" title="Zoomer">+</button><button class="btn" data-mz="-1" title="Dézoomer">−</button><button class="btn" data-mz="0" title="Centrer sur toi">◎</button></div></div>
+  <p class="mute" id="maphint">Molette ou deux doigts : zoom · glisser : déplacer · clic sur un lieu exploré : marche forcée. ◆ pierre de passage · ✕ fléau ou chef · fanion : bande ennemie proche.</p>
   <div class="row">${ws.map(w => `<button class="btn" data-ws="${w.id}">◆ ${esc(w.name)}</button>`).join('') || '<span class="mute">Aucune pierre éveillée : touche-en une pour l\'éveiller.</span>'}</div>
   <div class="row"><button class="btn gold" data-close="ok">Fermer</button></div>`;
 }
+// vue de la grande carte : zoom z, coin haut-gauche (vx, vy) en pixels du parchemin
+const MV = { z: 1, vx: 0, vy: 0 };
+function mapClamp() {
+  MV.z = clamp(MV.z, 1, 3.5);
+  MV.vx = clamp(MV.vx, 0, WM.w - WM.w / MV.z); MV.vy = clamp(MV.vy, 0, WM.h - WM.h / MV.z);
+}
+function mapZoom(f, cx = WM.w / 2, cy = WM.h / 2) {
+  const px = MV.vx + cx / MV.z, py = MV.vy + cy / MV.z;
+  MV.z *= f; mapClamp();
+  MV.vx = px - cx / MV.z; MV.vy = py - cy / MV.z; mapClamp();
+}
+function mapCenter(u, v, z) {
+  if (z) MV.z = z;
+  const p = wmPt(u, v); MV.vx = p.x - WM.w / 2 / MV.z; MV.vy = p.y - WM.h / 2 / MV.z; mapClamp();
+}
 function drawBigMap() {
   const c = $('bigmap'); if (!c) return;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = true;
-  g.drawImage(worldMapComp(), 0, 0);
-  drawMarkers(g, WM.s, WM.ox, WM.oy, true);
-  const h = WM.hover;
-  if (h) { const p = wmPt(h.u, h.v); g.strokeStyle = h.ok ? 'rgba(140,29,24,.9)' : 'rgba(80,70,60,.6)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(p.x, p.y, 9, 5, 0, 0, 7); g.stroke(); }
+  const g = c.getContext('2d'), z = MV.z; g.imageSmoothingEnabled = true;
+  { const r = c.getBoundingClientRect(); WM.ui = r.width ? clamp(c.width / r.width * .6, 1, 2.4) : 1; }
+  g.fillStyle = '#d9c497'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(worldMapComp(), MV.vx, MV.vy, WM.w / z, WM.h / z, 0, 0, WM.w, WM.h);
+  const s = WM.s * z, ox = (WM.ox - MV.vx) * z, oy = (WM.oy - MV.vy) * z;
+  drawMarkers(g, s, ox, oy, true);
+  const h = WM.hover; if (!h) return;
+  const p = mapPt(h.u, h.v, s, ox, oy);
+  g.strokeStyle = h.ok ? 'rgba(140,29,24,.9)' : 'rgba(80,70,60,.6)'; g.lineWidth = 1.5;
+  g.lineWidth = 1.5 * WM.ui; g.beginPath(); g.ellipse(p.x, p.y, 9 * WM.ui, 5 * WM.ui, 0, 0, 7); g.stroke();
+  // infobulle : nom du lieu, danger des bandes proches
+  if (!inb(Math.floor(h.u), Math.floor(h.v)) || !T[I(Math.floor(h.u), Math.floor(h.v))]) return;
+  let t = h.ok ? areaAt(h.u, h.v) : 'Terres inexplorées', sub = '';
+  if (h.ok) {
+    const lv = MAPFOES.filter(f => !f.fixed && seenAt(f.hx, f.hy) && Math.hypot(f.hx - h.u, f.hy - h.v) < 12).map(f => f.lvl || FOES[f.group[0]].lv || 1);
+    const boss = MAPFOES.find(f => f.fixed && !S.defeated.includes(f.id) && seenAt(f.hx, f.hy) && Math.hypot(f.hx - h.u, f.hy - h.v) < 3);
+    if (boss) sub = '✕ ' + FOES[boss.group[0]].name + ' · niv. ' + (boss.lvl || FOES[boss.group[0]].lv || 1);
+    else if (lv.length) { const a = Math.min(...lv), b = Math.max(...lv); sub = 'Ennemis niv. ' + (a === b ? a : a + '-' + b); }
+    else if (Math.hypot(h.u - TOWN[0], h.v - TOWN[1]) < 8 || Math.hypot(h.u - VILLAGE[0], h.v - VILLAGE[1]) < 7) sub = 'Lieu sûr';
+  }
+  g.save(); const u = WM.ui; g.font = Math.round(18 * u) + 'px "IM Fell English SC", Georgia, serif';
+  const w = Math.max(g.measureText(t).width, sub ? g.measureText(sub).width * .8 : 0) + 18 * u, hh = (sub ? 44 : 28) * u;
+  let x = p.x + 14 * u, y = p.y - hh - 8 * u; if (x + w > c.width - 4) x = p.x - w - 14 * u; if (y < 4) y = p.y + 12 * u; x = Math.max(4, x);
+  g.fillStyle = 'rgba(240,226,190,.94)'; g.strokeStyle = INK; g.lineWidth = 1.5 * u;
+  g.fillRect(x, y, w, hh); g.strokeRect(x + .5, y + .5, w - 1, hh - 1);
+  g.fillStyle = INK; g.textAlign = 'left'; g.fillText(t, x + 9 * u, y + 20 * u);
+  if (sub) {
+    g.font = Math.round(14 * u) + 'px "IM Fell English SC", Georgia, serif';
+    const lv = +(sub.match(/niv\. (\d+)/) || [])[1];
+    g.fillStyle = lv && lv - S.lvl >= 3 ? '#8c1d18' : lv && lv - S.lvl >= 1 ? '#8a5a1a' : '#3d5a2a';
+    g.fillText(sub, x + 9 * u, y + 37 * u);
+  }
+  g.restore();
+}
+function mapXY(e) {
+  const c = $('bigmap'), r = c.getBoundingClientRect();
+  return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height];
 }
 function mapEvt(e) {
-  const c = $('bigmap'), r = c.getBoundingClientRect();
-  const x = (e.clientX - r.left) * c.width / r.width, y = (e.clientY - r.top) * c.height / r.height;
+  const [x0, y0] = mapXY(e), x = MV.vx + x0 / MV.z, y = MV.vy + y0 / MV.z;
   const a = (x - WM.ox) / WM.s - N, b = (y - WM.oy) * 2 / WM.s;
   const u = (a + b) / 2, v = (b - a) / 2;
-  return { u, v, ok: inb(Math.floor(u), Math.floor(v)) && seenAt(u, v) && T[I(Math.floor(u), Math.floor(v))] > 0 };
+  return { u, v, ok: inb(Math.floor(u), Math.floor(v)) && !!seenAt(u, v) && T[I(Math.floor(u), Math.floor(v))] > 0 };
 }
 async function openMap() {
   if (mode !== 'map') return;
   let raf = 0; const loop = () => { drawBigMap(); raf = requestAnimationFrame(loop); };
+  let dragged = false, lastType = 'mouse', tapAt = null;
   const pr = modal(mapHtml(), e => {
     const b = e.target.closest('[data-ws]'); if (b) { travel(b.dataset.ws); ui.mbox.querySelector('[data-close]').click(); return; }
+    const zb = e.target.closest('[data-mz]');
+    if (zb) { const k = +zb.dataset.mz; if (k) mapZoom(k > 0 ? 1.5 : 1 / 1.5); else mapCenter(player.x, player.y, Math.max(MV.z, 2)); return; }
     if (e.target.id !== 'bigmap') return;
+    if (dragged) { dragged = false; return; }
     const m = mapEvt(e); if (!m.ok) { $('maphint').textContent = 'Cette région n\'a pas encore été explorée.'; return; }
+    if (lastType !== 'mouse' && (!tapAt || Math.hypot(m.u - tapAt.u, m.v - tapAt.v) > 2.5)) { tapAt = m; WM.hover = m; $('maphint').textContent = 'Touche encore ce lieu pour t\'y rendre.'; return; }
     if (RT.calm < 1) { $('maphint').textContent = 'Impossible de voyager en plein combat.'; return; }
     const path = findPath(Math.floor(player.x), Math.floor(player.y), Math.floor(m.u), Math.floor(m.v));
     if (!path.length) { $('maphint').textContent = 'Aucun chemin connu jusque-là.'; return; }
@@ -1474,8 +1526,28 @@ async function openMap() {
     ui.mbox.querySelector('[data-close]').click();
   }, 'wide map');
   const c = $('bigmap');
-  c.onpointermove = e => { WM.hover = mapEvt(e); c.style.cursor = WM.hover.ok ? 'pointer' : 'default'; };
-  c.onpointerleave = () => { WM.hover = null; };
+  // petit écran : on ouvre déjà zoomé sur le héros
+  if (c.getBoundingClientRect().width < 700) mapCenter(player.x, player.y, 2.4); else mapCenter(player.x, player.y, 1);
+  const pts = new Map(); let pinch = 0, moved = 0;
+  c.onwheel = e => { e.preventDefault(); const [x, y] = mapXY(e); mapZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y); };
+  c.onpointerdown = e => { lastType = e.pointerType; c.setPointerCapture(e.pointerId); pts.set(e.pointerId, mapXY(e)); moved = 0; dragged = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+  c.onpointermove = e => {
+    const p = mapXY(e);
+    if (pts.has(e.pointerId)) {
+      const q = pts.get(e.pointerId); pts.set(e.pointerId, p);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinch) mapZoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        pinch = d; dragged = true;
+      } else {
+        moved += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]);
+        if (moved > 8) { dragged = true; MV.vx -= (p[0] - q[0]) / MV.z; MV.vy -= (p[1] - q[1]) / MV.z; mapClamp(); }
+      }
+      WM.hover = null;
+    } else { WM.hover = mapEvt(e); c.style.cursor = WM.hover.ok ? 'pointer' : 'default'; }
+  };
+  c.onpointerup = c.onpointercancel = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (e.pointerType !== 'mouse') WM.hover = dragged ? null : mapEvt(e); };
+  c.onpointerleave = e => { if (e.pointerType === 'mouse') WM.hover = null; };
   loop();
   await pr; cancelAnimationFrame(raf); WM.hover = null;
 }

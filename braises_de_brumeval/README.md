@@ -29,7 +29,7 @@ Le sorcier Malkar a volé la Flamme-Cœur. Choisis ton héros et pars la reprend
   - Ignavar, le dragon ancien des Cendres ;
   - Morgwen, la reine gorgone du marais ;
   - Grondar, le roi troll des Pics.
-- **Carte du monde sur parchemin**, façon carte de campagne : terrains peints, forêts et montagnes à l'encre, routes en pointillés, villes et repaires dessinés, rose des vents. Les régions inexplorées restent du parchemin vierge. Un clic sur un lieu exploré lance une marche forcée jusque-là (interrompue si une bande ennemie t'attaque).
+- **Carte du monde sur parchemin**, façon carte de campagne : terrains peints, forêts et montagnes à l'encre, routes en pointillés, villes et repaires dessinés, rose des vents. Les régions inexplorées restent du parchemin vierge. Zoom à la molette ou à deux doigts, glisser pour se déplacer ; une infobulle donne le nom du lieu et le niveau des ennemis proches. Un clic sur un lieu exploré (deux touchers sur téléphone) lance une marche forcée jusque-là, interrompue si une bande ennemie t'attaque.
 - **Pierres de passage** : active-les pour voyager d'un clic depuis la carte.
 - **Brouillard de guerre** : la carte se dévoile au fil de l'exploration. Une minicarte sur parchemin en haut à droite ; un clic dessus ouvre la grande carte.
 - **Niveaux d'ennemis** : le niveau de chaque monstre est affiché, et sa couleur dit s'il est dangereux pour toi. Les monstres normaux réapparaissent avec le temps.
