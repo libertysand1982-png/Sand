@@ -47,6 +47,9 @@ const FX = {
   hearts: ['fx/m5', 72, 72, 8, 10],
   spikes: ['fx/m7', 72, 72, 8, 12],
   puff: ['fx/m9', 72, 72, 8, 16],
+  slashH: ['fx/slash_hero', 101, 96, 12, 30],
+  slashF: ['fx/slash_foe', 101, 96, 12, 28],
+  crit: ['fx/slash_crit', 128, 91, 10, 24],
 };
 
 const HEROES = {

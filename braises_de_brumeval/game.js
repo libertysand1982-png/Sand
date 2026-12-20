@@ -456,9 +456,44 @@ function findPath(sx, sy, tx, ty) {
   return path.reverse();
 }
 
-// ------------------------------------------------------------------ audio (synthétisé)
+// ------------------------------------------------------------------ audio
+// Bruitages enregistrés (assets/sfx, listés dans sfx.json) quand ils sont là ; sinon, sons synthétisés.
 let AC = null, SOUND = true;
-function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } if (AC && AC.state === 'suspended') AC.resume().catch(() => { }); return AC; }
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } if (AC) loadSamples(AC); }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => { });
+  return AC;
+}
+const SAMPLE_FILES = {
+  hit: ['impactPunch_heavy_000', 'impactPunch_heavy_001', 'impactPunch_heavy_002'],
+  hurt: ['impactPunch_medium_000', 'impactPunch_medium_001', 'impactPunch_medium_002'],
+  clang: ['impactMetal_heavy_000', 'impactMetal_heavy_001'],
+  slash: ['knifeSlice', 'knifeSlice2'],
+  coin: ['handleCoins', 'handleCoins2'],
+  blip: ['click_002', 'click_003'],
+  page: ['bookFlip1', 'bookFlip2'],
+  step: ['footstep_grass_000', 'footstep_grass_001', 'footstep_grass_002', 'footstep_grass_003', 'footstep_grass_004'],
+};
+const SAMPLE_VOL = { hit: .5, hurt: .45, clang: .4, slash: .35, coin: .45, blip: .35, page: .3, step: .16 };
+const SAMPLES = {};
+function loadSamples(a) {
+  fetch('assets/sfx/sfx.json').then(r => r.ok ? r.json() : null).then(have => {
+    if (!Array.isArray(have)) return;
+    for (const [k, files] of Object.entries(SAMPLE_FILES)) for (const n of files) {
+      if (!have.includes(n)) continue;
+      fetch(`assets/sfx/${n}.ogg`).then(r => r.arrayBuffer())
+        .then(b => new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)))
+        .then(buf => { (SAMPLES[k] = SAMPLES[k] || []).push(buf); }).catch(() => { });
+    }
+  }).catch(() => { });
+}
+function sample(k) {
+  const list = SAMPLES[k], a = SOUND && list && list.length && ac(); if (!a) return false;
+  const s = a.createBufferSource(), g = a.createGain();
+  s.buffer = list[Math.floor(Math.random() * list.length)]; s.playbackRate.value = .94 + Math.random() * .12;
+  g.gain.value = SAMPLE_VOL[k] || .4;
+  s.connect(g).connect(a.destination); s.start(); return true;
+}
 function tone(f, dur, type = 'square', vol = .06, slide = 0, delay = 0) {
   const a = SOUND && ac(); if (!a) return;
   const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
@@ -487,7 +522,7 @@ const SFX = {
   seal: () => { [1200, 900, 600, 300].forEach((f, i) => tone(f, .2, 'triangle', .06, 0, i * .07)); hiss(.5, .15, 2500, .2); },
   coin: () => { tone(988, .07, 'square', .04); tone(1319, .12, 'square', .04, 0, .07); },
 };
-const sfx = n => { try { SFX[n] && SFX[n](); } catch (e) { } };
+const sfx = n => { try { if (sample(n)) return; SFX[n] && SFX[n](); } catch (e) { } };
 const MUSIC = { song: null, step: 0, next: 0, timer: 0 };
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 const SONGS = {
@@ -525,6 +560,11 @@ const ui = { hud: $('hud'), prompt: $('prompt'), toast: $('toast'), dlg: $('dlg'
 const show = (el, on) => el.classList.toggle('hide', !on);
 let toastT = 0;
 function toast(msg) { ui.toast.textContent = msg; show(ui.toast, true); ui.toast.style.opacity = 1; toastT = 2.4; }
+// grand ruban : nom de zone, ou boss (rouge) au début du combat
+function banner(text, red) {
+  const el = $('area'); el.textContent = text; el.className = 'ribbon' + (red ? ' red' : '');
+  void el.offsetWidth; el.classList.add('show');
+}
 function pct(a, b) { return clamp(a / b * 100, 0, 100) + '%'; }
 function hud() {
   if (!S) return;
@@ -557,6 +597,7 @@ function talk(lines) {
   return new Promise(res => {
     DLG = { lines, i: 0, res, full: false, shown: 0, prev: mode };
     mode = 'dialog'; show(ui.dlg, true); show(ui.prompt, false);
+    sample('page');
     dlgLine();
   });
 }
@@ -915,7 +956,7 @@ async function ending() {
 // ------------------------------------------------------------------ carte : logique
 const keys = new Set();
 const COARSE = matchMedia('(pointer:coarse)').matches;
-let camX = 0, camY = 0, areaName = '', pendingSpot = null;
+let camX = 0, camY = 0, areaName = '', pendingSpot = null, stepT = 0;
 function nearestInteract() {
   let best = null, bd = 1e9;
   for (const n of NPCS) { if (n.cond && !n.cond()) continue; const d = Math.hypot(n.x - player.x, n.y - player.y); if (d < 1.5 && d < bd) { bd = d; best = { kind: 'npc', o: n, label: 'Parler à ' + n.name }; } }
@@ -981,9 +1022,10 @@ function updateMap(dt) {
   const want = moving ? 'walk' : 'idle';
   if (player.anim !== want) { player.anim = want; player.t = 0; }
   S.pos.x = player.x; S.pos.y = player.y;
+  stepT -= dt; if (moving && stepT <= 0) { sample('step'); stepT = .36; }
 
   const an = areaAt(player.x, player.y);
-  if (an !== areaName) { if (areaName) toast(an); areaName = an; }
+  if (an !== areaName) { if (areaName) banner(an); areaName = an; }
   updateFauna(dt);
 
   // monstres de la carte
@@ -1123,6 +1165,7 @@ function startBattle(group, opts) {
   layoutBattle(true);
   const names = foes.map(f => f.name).join(', ');
   blog(opts.boss ? `${foes[0].name} te barre la route !` : `Combat : ${names}`);
+  if (opts.boss) banner(foes[0].name, true);
   bParty();
   setTimeout(() => { B && heroTurnStart(); }, 900);
 }
@@ -1207,8 +1250,11 @@ function dmgCalc(att, mult, def, pierce) {
   const crit = Math.random() < .08; if (crit) d *= 1.5;
   return { d: Math.round(d), crit };
 }
+const midOf = f => (f.y + topOf(f)) / 2;
+const heroMid = () => (B.hero.y + heroTop()) / 2;
 function hurtFoe(f, d, crit, color) {
   f.hp = Math.max(0, f.hp - d); f.flash = 1;
+  if (crit) fxAnim('crit', f.x, midOf(f), BS * .6);
   pop(f.x, topOf(f) - 4, (crit ? 'Critique ! ' : '') + d, color || (crit ? '#ffd54a' : '#fff'), crit);
   if (f.hp <= 0) { f.dead = true; setAnim(f, 'dead', true, null); }
   else setAnim(f, 'hurt');
@@ -1249,6 +1295,7 @@ async function heroAct(s, tgt) {
       setAnim(hero, 'walk', false); await moveTo(hero, t0.x - 46 * BS, 320);
       setAnim(hero, s.anim); const dur = animDur(H().sprite, s.anim);
       await wait(dur * .55); sfx('slash'); B.shake = 4;
+      targets.forEach(f => fxAnim('slashH', f.x, midOf(f), BS * .55 * Math.max(.8, Math.min(1.4, f.scale))));
       if (s.fx) fxAnim(s.fx, t0.x, t0.y - 20, 1.6);
       targets.forEach(apply); sfx('hit');
       await wait(dur * .45 + 120);
@@ -1351,7 +1398,7 @@ function heroHit(raw, o = {}) {
   d = Math.round(d);
   S.hp = Math.max(0, S.hp - d);
   pop(B.hero.x, heroTop() - 4, '-' + d, '#ff6b6b');
-  B.hero.flash = 1; B.shake = 5; sfx('hurt');
+  B.hero.flash = 1; B.shake = 5; sfx(hs.guard && sample('clang') ? '' : 'hurt');
   if (S.hp > 0 && B.hero.anim !== 'guard') setAnim(B.hero, 'hurt');
   bParty();
   return d;
@@ -1426,7 +1473,7 @@ async function foeAct(f) {
   if (charging) { mult = 1.4; B.shake = 7; if (Math.random() < .25 && !hero.status.guard) { hero.status.stun = 1; pop(hero.x, heroTop() - 18, 'Renversé !', '#ffd54a'); } }
   if (act === 'cleave') { mult = 1.35; B.shake = 5; }
   if (act === 'frenzy') {
-    mult = .75; sfx('slash'); heroHit(f.atk * 1.8 * mult); await wait(320);
+    mult = .75; sfx('slash'); fxAnim('slashF', B.hero.x, heroMid(), BS * .5, null, true); heroHit(f.atk * 1.8 * mult); await wait(320);
     setAnim(f, 'atk2'); await wait(animDur(f.sprite, 'atk2') * .6);
   }
   if (act === 'spores') { mult = .6; fxAnim('puff', hero.x, hero.y - 30, 1); }
@@ -1434,6 +1481,7 @@ async function foeAct(f) {
   if (act === 'bonecrush') { mult = 1.5; fxAnim('spikes', hero.x, hero.y - 22, 1.5); }
   if (act === 'steal') mult = .8;
   sfx('slash');
+  if (act !== 'spores' && act !== 'gaze') fxAnim('slashF', B.hero.x, heroMid(), BS * (charging || act === 'cleave' ? .62 : .5), null, true);
   heroHit(f.atk * 1.8 * mult, o);
   if (act === 'spores' && Math.random() < .6) { hero.status.poison = { turns: 3 }; pop(hero.x, heroTop() - 18, 'Poison', '#c58bff'); }
   if (act === 'steal') { const g = Math.min(S.gold, Math.round(rnd(5, 12))); S.gold -= g; if (g) pop(f.x, topOf(f) - 18, `-${g} or`, '#f4c95d'); }
@@ -1466,14 +1514,14 @@ async function victory() {
   const mf = MAPFOES.find(m => m.id === opts.id), drop = opts.drop || (mf && mf.drop);
   let loot = '';
   if (drop && giveGear(drop, true)) loot = `<p class="slot" style="justify-content:center">${gearIcon(drop)}<span>Butin : <b style="color:var(--gold)">${esc(EQUIP[drop].name)}</b><br><small>${canWear(drop) ? esc(bonusText(EQUIP[drop].bonus)) + (S.equip[EQUIP[drop].slot] === drop ? ' · équipé' : ' · dans ton sac') : 'Pas pour ta classe : Tobin te la rachètera'}</small></span></p>`;
-  await modal(`<h2>Victoire !</h2><p>+${xp} XP · +${gold} or</p>${loot}${ups.map(u => `<p style="color:var(--xp)">${esc(u)}</p>`).join('')}<div class="row"><button class="btn gold" data-close="ok">Continuer</button></div>`);
+  await modal(`<h2 class="ribbon">Victoire !</h2><p>+${xp} XP · +${gold} or</p>${loot}${ups.map(u => `<p style="color:var(--xp)">${esc(u)}</p>`).join('')}<div class="row"><button class="btn gold" data-close="ok">Continuer</button></div>`);
   endBattle('win');
 }
 async function defeat() {
   if (B.over) return; B.over = true; bMenu();
   setAnim(B.hero, 'dead', true, null);
   await wait(1300);
-  const r = await modal(`<h2>Tu es tombé…</h2><p>La brume se referme sur toi. Mais l'histoire n'est pas finie.</p>
+  const r = await modal(`<h2 class="ribbon red">Tu es tombé…</h2><p>La brume se referme sur toi. Mais l'histoire n'est pas finie.</p>
     <div class="row"><button class="btn gold" data-close="retry">Réessayer le combat</button><button class="btn" data-close="well">Revenir au puits (-50 % d'or)</button></div>`);
   const opts = B.opts, group = B.foes.map(f => f.k), start = B.start;
   if (r === 'retry') {

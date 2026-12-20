@@ -71,6 +71,15 @@ small,.mute{color:var(--mute)}
 #tools{display:flex;gap:6px}
 #tools .btn{padding:6px 10px;text-align:center;min-width:44px}
 #prompt{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);padding:8px 14px;font-size:16px;pointer-events:none}
+/* rubans pixel (assets/ui) : étirés horizontalement, agrandis ×3 */
+.ribbon{border-style:solid;border-width:15px 54px 33px;border-image:url(assets/ui/ribbon.png) 5 18 11 fill / 15px 54px 33px stretch;image-rendering:pixelated;color:#4a2412;font-weight:700;font-size:22px;line-height:28px;text-align:center;white-space:nowrap;padding:0 4px}
+.ribbon.red{border-image-source:url(assets/ui/ribbon_red.png);color:#4d0c12}
+#area{position:absolute;left:50%;top:clamp(96px,15vh,150px);transform:translateX(-50%);opacity:0;pointer-events:none;z-index:6}
+#area.show{animation:ribbonIn 2.8s ease-out forwards}
+@keyframes ribbonIn{0%{opacity:0;transform:translate(-50%,-12px)}12%{opacity:1;transform:translate(-50%,0)}78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){#area.show{animation:ribbonFade 2.8s linear forwards}@keyframes ribbonFade{0%,80%{opacity:1}100%{opacity:0}}}
+#modal h2.ribbon{display:table;margin:0 auto 10px;color:#4a2412;font-size:24px;line-height:28px}
+#modal h2.ribbon.red{color:#4d0c12}
 #toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);padding:8px 14px;font-size:16px;pointer-events:none;color:var(--gold);transition:opacity .4s}
 
 /* dialogue */
@@ -150,6 +159,7 @@ small,.mute{color:var(--mute)}
   </div>
   <div id="prompt" class="px hide"></div>
   <div id="toast" class="px hide"></div>
+  <div id="area" class="ribbon" aria-live="polite"></div>
 
   <div id="dlg" class="px hide">
     <canvas id="dport" width="64" height="64"></canvas>
