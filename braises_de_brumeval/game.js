@@ -523,16 +523,57 @@ const SFX = {
   coin: () => { tone(988, .07, 'square', .04); tone(1319, .12, 'square', .04, 0, .07); },
 };
 const sfx = n => { try { if (sample(n)) return; SFX[n] && SFX[n](); } catch (e) { } };
-const MUSIC = { song: null, step: 0, next: 0, timer: 0 };
+// Musique : pistes enregistrées (assets/music, listées dans music.json) quand elles sont là ; sinon, musique synthétisée.
+const MUSIC = { song: null, want: null, step: 0, next: 0, timer: 0, el: null, key: null };
+const TRACKS = { title: 'heros_passing', map: 'Main_theme_prison_loopable', fort: 'Riot_theme', battle: 'Battle_theme_prison', boss: 'Prisoners_escape_theme', end: 'Alternative_theme_prison' };
+const SYNTH_OF = { map: 'map', fort: 'map', battle: 'battle', boss: 'boss' };
+const TRACK_VOL = .35;
+let HAVE_TRACKS = null; // null tant que music.json n'a pas répondu
+fetch('assets/music/music.json').then(r => r.ok ? r.json() : []).catch(() => []).then(l => {
+  HAVE_TRACKS = Array.isArray(l) ? l : []; music(MUSIC.want, true);
+});
+function music(name, force) {
+  if (name === MUSIC.want && !force) return;
+  MUSIC.want = name;
+  const file = name && SOUND && HAVE_TRACKS && HAVE_TRACKS.includes(TRACKS[name]) ? TRACKS[name] : null;
+  if (file) { synth(null); playTrack(file); return; }
+  fadeTrack();
+  synth(SOUND && HAVE_TRACKS ? SYNTH_OF[name] || null : null);
+}
+function playTrack(file) {
+  if (MUSIC.key === file && MUSIC.el) { if (MUSIC.el.paused) MUSIC.el.play().catch(() => { }); return; }
+  fadeTrack();
+  const el = new Audio(`assets/music/${file}.mp3`);
+  el.loop = true; el.volume = 0; el.preload = 'auto';
+  MUSIC.el = el; MUSIC.key = file;
+  el.play().catch(() => { }); // refusé tant que le joueur n'a pas cliqué : on réessaie au premier geste
+  ramp(el, TRACK_VOL, 1.2);
+}
+function fadeTrack() {
+  const el = MUSIC.el; if (!el) return;
+  MUSIC.el = null; MUSIC.key = null;
+  ramp(el, 0, .8, () => { el.pause(); el.removeAttribute('src'); el.load(); });
+}
+function ramp(el, to, secs, done) {
+  const from = el.volume, t0 = performance.now();
+  const id = setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / (secs * 1000));
+    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    if (k >= 1) { clearInterval(id); if (done) done(); }
+  }, 50);
+}
+const retryTrack = () => { if (SOUND && MUSIC.el && MUSIC.el.paused) MUSIC.el.play().catch(() => { }); };
+addEventListener('pointerdown', retryTrack, true); addEventListener('keydown', retryTrack, true);
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
 const SONGS = {
   map: { bpm: 92, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]] },
   battle: { bpm: 152, chords: [[57, 60, 64], [57, 60, 64], [53, 57, 60], [55, 59, 62]] },
   boss: { bpm: 140, chords: [[50, 53, 57], [49, 53, 56], [46, 50, 53], [45, 49, 52]] },
 };
-function music(name) {
+function synth(name) {
+  if (name === MUSIC.song && MUSIC.timer) return;
   MUSIC.song = name; MUSIC.step = 0;
-  clearInterval(MUSIC.timer);
+  clearInterval(MUSIC.timer); MUSIC.timer = 0;
   if (!name) return;
   MUSIC.timer = setInterval(() => {
     const a = SOUND && AC; if (!a || a.state !== 'running') return;
@@ -943,7 +984,7 @@ async function ending() {
   await talk(lines);
   const title = f.statue === 'gem' ? 'Les Braises du doute' : (f.grizzle === 'spared' && f.statue === 'pray') ? "L'Aube de Brumeval" : 'Le Retour de la Flamme';
   const mins = Math.max(1, Math.round((Date.now() - S.t0) / 60000));
-  music(null);
+  music('end');
   await modal(`<h2>Fin : ${esc(title)}</h2><p>${esc(H().name)}, ${esc(H().title.toLowerCase())}, a ramené la Flamme-Cœur à Brumeval.</p>
     <table><tr><td>Niveau atteint</td><td>${S.lvl}</td></tr><tr><td>Or</td><td>${S.gold}</td></tr><tr><td>Grizzle</td><td>${{ spared: 'allié', scared: 'effrayé', killed: 'vaincu' }[f.grizzle] || '—'}</td></tr>
     <tr><td>Statue de la Mère</td><td>${{ pray: 'bénédiction', gem: 'gemme volée' }[f.statue] || 'ignorée'}</td></tr><tr><td>Pré aux champignons</td><td>${f.mush === 'done' ? 'nettoyé' : 'non'}</td></tr><tr><td>Durée</td><td>${mins} min</td></tr></table>
@@ -957,6 +998,7 @@ async function ending() {
 const keys = new Set();
 const COARSE = matchMedia('(pointer:coarse)').matches;
 let camX = 0, camY = 0, areaName = '', pendingSpot = null, stepT = 0;
+const mapSong = () => areaName === 'Fort de Gorrak' ? 'fort' : 'map';
 function nearestInteract() {
   let best = null, bd = 1e9;
   for (const n of NPCS) { if (n.cond && !n.cond()) continue; const d = Math.hypot(n.x - player.x, n.y - player.y); if (d < 1.5 && d < bd) { bd = d; best = { kind: 'npc', o: n, label: 'Parler à ' + n.name }; } }
@@ -1025,7 +1067,7 @@ function updateMap(dt) {
   stepT -= dt; if (moving && stepT <= 0) { sample('step'); stepT = .36; }
 
   const an = areaAt(player.x, player.y);
-  if (an !== areaName) { if (areaName) banner(an); areaName = an; }
+  if (an !== areaName) { if (areaName) banner(an); areaName = an; music(mapSong()); }
   updateFauna(dt);
 
   // monstres de la carte
@@ -1540,7 +1582,7 @@ function endBattle(result, silent) {
   const opts = B.opts;
   B = null; scene = 'map'; mode = 'map';
   show(ui.battle, false); show(ui.blog, false); show(ui.hud, true);
-  if (!silent) music('map');
+  if (!silent) music(mapSong());
   const mf = MAPFOES.find(m => m.id === opts.id);
   if (result === 'win') {
     if (!S.defeated.includes(opts.id)) S.defeated.push(opts.id);
@@ -1626,7 +1668,7 @@ function drawBattle(time, dt) {
 
 // ------------------------------------------------------------------ écrans
 function toTitle() {
-  scene = 'none'; mode = 'title'; music(null);
+  scene = 'none'; mode = 'title'; music('title');
   [ui.hud, ui.battle, ui.blog, ui.dlg, ui.prompt, $('select')].forEach(e => show(e, false));
   show($('title'), true);
   show($('bCont'), !!loadSave());
@@ -1682,7 +1724,7 @@ function enterMap() {
   scene = 'map'; mode = 'map'; areaName = '';
   const p = iso(player.x, player.y); camX = p.x - VW / 2; camY = p.y - VH / 2;
   show(ui.hud, true); drawPortrait($('hudport'), H().sprite); hud();
-  music('map');
+  music(mapSong());
 }
 
 // ------------------------------------------------------------------ entrées
@@ -1741,7 +1783,7 @@ function goTo(u, v, target) {
   player.path = path; pendingSpot = target;
   if (!path.length && target) { const t = nearestInteract(); if (t) interact(t); }
 }
-function toggleSound() { SOUND = !SOUND; $('bSnd').textContent = SOUND ? 'Son' : 'Muet'; if (SOUND) { ac(); music(scene === 'battle' ? 'battle' : scene === 'map' ? 'map' : null); } else music(null); }
+function toggleSound() { SOUND = !SOUND; $('bSnd').textContent = SOUND ? 'Son' : 'Muet'; if (SOUND) ac(); music(MUSIC.want, true); }
 $('bSnd').addEventListener('click', e => { e.currentTarget.blur(); toggleSound(); });
 $('bBag').addEventListener('click', e => { e.currentTarget.blur(); openBag(); });
 $('bNew').addEventListener('click', e => { if (mode !== 'title') return; e.currentTarget.blur(); ac(); sfx('blip'); toSelect(); });
@@ -1794,7 +1836,7 @@ async function boot(data) {
     S = { flags: { barrierOpen: 1 } };
     for (const [n, x, y] of [['ysolde', 35, 38], ['grizzle', 15, 33], ['statue', 22, 6], ['malkar', 7, 7], ['m2', 43, 21], ['gorrak', 39, 8], ['o1', 40, 15], ['o2', 36, 10], ['o3', 42, 12], ['b1', 26, 35], ['b2', 22, 37], ['b3', 39, 30]]) if (!findPath(37, 42, x, y).length) console.warn('injoignable', n);
     S = null;
-    if (location.hash === '#debug') window.__G = { player, NPCS, MAPFOES, FAUNA, walkOK: (x, y) => { const s0 = S; S = { flags: { barrierOpen: 1 } }; const r = walkTile(x, y); S = s0; return r; }, findPath, walkTile, nearestInteract, startBattle, get S() { return S; }, get mode() { return mode; }, get B() { return B; } };
+    if (location.hash === '#debug') window.__G = { player, NPCS, MAPFOES, FAUNA, walkOK: (x, y) => { const s0 = S; S = { flags: { barrierOpen: 1 } }; const r = walkTile(x, y); S = s0; return r; }, findPath, walkTile, nearestInteract, startBattle, get S() { return S; }, get mode() { return mode; }, get B() { return B; }, MUSIC };
   }
   show($('loading'), false);
   if (data && data.S && data.S.hero) continueGame(data.S);

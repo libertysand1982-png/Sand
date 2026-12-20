@@ -18,6 +18,7 @@ Le sorcier Malkar a volé la Flamme-Cœur. Choisis ton héros et pars la reprend
 - Équipement : arme, armure, accessoire. Achat et revente chez Tobin, butin sur certains ennemis, bonus de stats visibles dans le sac.
 - Effets de combat : entailles sur les coups au corps à corps, gerbe sur les coups critiques ; rubans pixel pour les noms de zones, les boss, la victoire et la défaite.
 - Bruitages enregistrés (`assets/sfx`) : coups, parades, pièces, pages de dialogue, pas dans l'herbe. Sans ces fichiers, le jeu revient aux sons synthétisés.
+- Musiques du dépôt (`assets/music`) : « Hero's Passing » (MisthaLu) au titre, thème principal sur la carte, « Riot » au fort de Gorrak, thème de combat, thème d'évasion pour les boss, thème alternatif à la fin. Sans ces fichiers, le jeu revient à la musique synthétisée.
 - Dialogues à choix : Ysolde, Bors, Tobin le marchand, Grizzle le gobelin, Gorrak, la statue.
 - Combats au tour par tour : sorts, objets, statuts (brûlure, poison, étourdissement, garde), trois boss.
 - Plusieurs fins selon tes choix. Sauvegarde automatique dans le navigateur.
