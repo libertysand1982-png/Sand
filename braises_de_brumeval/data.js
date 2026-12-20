@@ -2,9 +2,10 @@
 // Chaque animation : [fichier, nombre d'images, images/seconde]
 
 const SPRITES = {
-  knight: { fw: 128, fh: 128, anims: {
-    idle: ['hero/knight_idle', 4, 6], walk: ['hero/knight_walk', 8, 11], atk: ['hero/knight_atk1', 5, 12],
-    atk2: ['hero/knight_atk2', 4, 10], guard: ['hero/knight_protect', 1, 1], hurt: ['hero/knight_hurt', 2, 8], dead: ['hero/knight_dead', 6, 9] } },
+  // chevalier animé (Hero Knight) : course, trois coups d'épée, roulade, garde au bouclier
+  knight: { fw: 100, fh: 55, ms: 1, anims: {
+    idle: ['hero/hk_idle', 8, 10], walk: ['hero/hk_run', 10, 14], atk: ['hero/hk_atk1', 6, 17], atk2: ['hero/hk_atk2', 6, 17], atk3: ['hero/hk_atk3', 8, 18],
+    roll: ['hero/hk_roll', 9, 20], guard: ['hero/hk_blockidle', 8, 10], block: ['hero/hk_block', 5, 16], hurt: ['hero/hk_hurt', 3, 12], dead: ['hero/hk_death', 10, 10] } },
   fire: { fw: 128, fh: 128, anims: {
     idle: ['hero/fire_idle', 7, 7], walk: ['hero/fire_walk', 6, 9], atk: ['hero/fire_atk1', 4, 10],
     cast: ['hero/fire_fireball', 8, 12], jet: ['hero/fire_flamejet', 14, 14], hurt: ['hero/fire_hurt', 3, 8], dead: ['hero/fire_dead', 6, 9] } },
@@ -62,6 +63,8 @@ const FX = {
   slashH: ['fx/slash_hero', 101, 96, 12, 30],
   slashF: ['fx/slash_foe', 101, 96, 12, 28],
   crit: ['fx/slash_crit', 128, 91, 10, 24],
+  blockflash: ['fx/blockflash', 50, 64, 5, 22],
+  dust: ['fx/dust', 25, 32, 5, 16],
 };
 
 const HEROES = {
@@ -73,8 +76,8 @@ const HEROES = {
     skills: [
       { id: 'slash', name: "Coup d'épée", cost: 0, lvl: 1, kind: 'atk', mult: 1.0, anim: 'atk', desc: 'Attaque physique.' },
       { id: 'shield', name: 'Frappe du bouclier', cost: 5, lvl: 1, kind: 'atk', mult: 1.2, stun: .45, anim: 'atk2', desc: '45 % de chances d\'étourdir.' },
-      { id: 'rampart', name: 'Rempart', cost: 6, lvl: 1, kind: 'guard', turns: 2, anim: 'guard', desc: 'Réduit les dégâts reçus de 60 % pendant 2 tours.' },
-      { id: 'whirl', name: 'Lame tournoyante', cost: 9, lvl: 3, kind: 'atk', mult: 1.0, all: true, anim: 'atk', desc: 'Frappe tous les ennemis.' },
+      { id: 'rampart', name: 'Rempart', cost: 6, lvl: 1, kind: 'guard', turns: 2, anim: 'guard', desc: 'Réduit les dégâts reçus de 60 % pendant 5 s.' },
+      { id: 'whirl', name: 'Lame tournoyante', cost: 9, lvl: 3, kind: 'atk', mult: 1.0, all: true, anim: 'atk', desc: 'Frappe tous les ennemis autour de toi.' },
       { id: 'judgment', name: 'Jugement', cost: 15, lvl: 5, kind: 'atk', mult: 2.5, anim: 'atk2', fx: 'spikes', desc: 'Un coup dévastateur.' },
     ],
   },
@@ -86,9 +89,9 @@ const HEROES = {
     skills: [
       { id: 'staff', name: 'Coup de bâton', cost: 0, lvl: 1, kind: 'atk', mult: 1.0, anim: 'atk', desc: 'Attaque physique.' },
       { id: 'fireball', name: 'Boule de feu', cost: 5, lvl: 1, kind: 'mag', mult: 1.5, burn: .4, anim: 'cast', proj: 'fireball', desc: '40 % de chances de brûler.' },
-      { id: 'flamejet', name: 'Jet de flammes', cost: 11, lvl: 1, kind: 'mag', mult: 1.0, all: true, burn: .3, anim: 'jet', desc: 'Touche tous les ennemis.' },
+      { id: 'flamejet', name: 'Jet de flammes', cost: 11, lvl: 1, kind: 'mag', mult: 1.0, all: true, burn: .3, anim: 'jet', desc: 'Un cône de flammes devant toi.' },
       { id: 'combust', name: 'Combustion', cost: 8, lvl: 3, kind: 'mag', mult: 1.1, combust: true, anim: 'cast', proj: 'fireball', desc: 'Dégâts doublés sur une cible qui brûle.' },
-      { id: 'meteor', name: 'Météore', cost: 22, lvl: 5, kind: 'mag', mult: 2.1, all: true, burn: .5, anim: 'cast', meteor: true, desc: 'La Flamme s\'abat sur tous les ennemis.' },
+      { id: 'meteor', name: 'Météore', cost: 22, lvl: 5, kind: 'mag', mult: 2.1, all: true, burn: .5, anim: 'cast', meteor: true, desc: 'La Flamme s\'abat sur une zone.' },
     ],
   },
   wand: {
@@ -101,8 +104,8 @@ const HEROES = {
       { id: 'arrow', name: 'Flèche arcanique', cost: 4, lvl: 1, kind: 'mag', mult: 1.3, pierce: true, anim: 'cast', proj: 'arcane', desc: 'Ignore la défense.' },
       { id: 'heal', name: 'Soin', cost: 7, lvl: 1, kind: 'heal', anim: 'cast', desc: 'Rend des PV et purge les altérations.' },
       { id: 'sphere', name: "Sphère d'éther", cost: 10, lvl: 1, kind: 'mag', mult: 1.8, stun: .3, anim: 'sphere', desc: '30 % de chances d\'étourdir.' },
-      { id: 'barrier', name: 'Barrière', cost: 8, lvl: 3, kind: 'guard', turns: 3, pct: .4, regen: true, anim: 'cast', desc: '-40 % de dégâts et régénération pendant 3 tours.' },
-      { id: 'star', name: 'Étoile filante', cost: 18, lvl: 5, kind: 'mag', mult: 1.5, all: true, healSelf: 25, anim: 'sphere', desc: 'Frappe tous les ennemis et soigne.' },
+      { id: 'barrier', name: 'Barrière', cost: 8, lvl: 3, kind: 'guard', turns: 3, pct: .4, regen: true, anim: 'cast', desc: '-40 % de dégâts et régénération pendant 7 s.' },
+      { id: 'star', name: 'Étoile filante', cost: 18, lvl: 5, kind: 'mag', mult: 1.5, all: true, healSelf: 25, anim: 'sphere', desc: 'Frappe tous les ennemis proches et soigne.' },
     ],
   },
 };
@@ -173,7 +176,7 @@ const EQUIP = {
   'scourge-staff': { name: 'Bâton des Trois Fléaux', icon: 'golden-healing-staff', slot: 'weapon', cls: ['fire', 'wand'], bonus: { mag: 30, mp: 40, crit: 8, critd: 25 }, price: 0, rar: 'legend', ilvl: 18 },
 };
 for (const id of ['runed-axe', 'shadow-wand', 'war-cleaver']) EQUIP[id].rar = 'rare';
-const STAT_FR = { hp: 'PV', mp: 'PM', atk: 'Force', mag: 'Magie', def: 'Défense', crit: 'Critique', critd: 'Dégâts critiques', leech: 'Vol de vie', regen: 'PM par tour', gold: 'Or trouvé', mf: 'Butin rare', thorns: 'Épines', burn: 'Brûlure' };
+const STAT_FR = { hp: 'PV', mp: 'PM', atk: 'Force', mag: 'Magie', def: 'Défense', crit: 'Critique', critd: 'Dégâts critiques', leech: 'Vol de vie', regen: 'Régén. PM', gold: 'Or trouvé', mf: 'Butin rare', thorns: 'Épines', burn: 'Brûlure' };
 const STAT_PCT = { crit: 1, critd: 1, leech: 1, gold: 1, mf: 1, thorns: 1, burn: 1 };
 
 const XP_TABLE = [0, 0, 40, 95, 170, 260, 370, 500, 650, 820, 1010, 1220, 1450, 1700, 1980, 2280, 2600, 2950, 3330, 3740, 4180];
@@ -255,24 +258,24 @@ const TALENTS = {
       { id: 'k_iron', name: 'Peau de fer', max: 3, d: 'Défense +{v} %', per: 6, pct: { def: .06 } },
       { id: 'k_tough', name: 'Robustesse', max: 3, d: 'PV max +{v} %', per: 5, pct: { hp: .05 } },
       { id: 'k_riposte', name: 'Riposte', max: 1, d: '25 % de chances de contre-attaquer quand un ennemi te frappe au corps à corps.', hook: { riposte: .25 } },
-      { id: 'k_bastion', name: 'Bastion', max: 2, d: 'Rempart : +{v} % de réduction et un tour de plus.', per: 10, hook: { guardUp: .1 } },
+      { id: 'k_bastion', name: 'Bastion', max: 2, d: 'Rempart : +{v} % de réduction et 2,5 s de plus.', per: 10, hook: { guardUp: .1 } },
       { id: 'k_last', name: 'Dernier rempart', max: 1, d: 'Une fois par combat, un coup mortel te laisse à 1 PV et lève un Rempart.', hook: { cheatDeath: 1 } },
     ] },
     { name: 'Lame', color: '#ff9a7a', nodes: [
       { id: 'k_edge', name: 'Tranchant', max: 3, d: 'Force +{v} %', per: 5, pct: { atk: .05 } },
       { id: 'k_eye', name: 'Œil du bretteur', max: 3, d: 'Critique +{v} %', per: 3, add: { crit: 3 } },
-      { id: 'k_bleed', name: 'Saignée', max: 1, d: 'Tes attaques physiques ont 30 % de chances de faire saigner (dégâts sur 3 tours).', hook: { bleed: .3 } },
+      { id: 'k_bleed', name: 'Saignée', max: 1, d: 'Tes attaques physiques ont 30 % de chances de faire saigner (dégâts pendant 3 s).', hook: { bleed: .3 } },
       { id: 'k_exec', name: 'Exécution', max: 2, d: '+{v} % de dégâts contre les ennemis sous 30 % de PV.', per: 25, hook: { execute: .25 } },
-      { id: 'k_storm', name: "Tempête d'acier", max: 1, d: 'Nouvelle technique : quatre coups sur des ennemis au hasard.',
-        skill: { id: 'steelstorm', name: "Tempête d'acier", cost: 16, lvl: 1, kind: 'atk', mult: .85, hits: 4, anim: 'atk', desc: 'Quatre coups sur des ennemis au hasard.' } },
+      { id: 'k_storm', name: "Tempête d'acier", max: 1, d: 'Nouvelle technique : quatre coups éclair sur les ennemis proches.',
+        skill: { id: 'steelstorm', name: "Tempête d'acier", cost: 16, lvl: 1, kind: 'atk', mult: .85, hits: 4, anim: 'atk', desc: 'Quatre coups éclair sur les ennemis proches.' } },
     ] },
     { name: 'Vaillance', color: '#ffd36b', nodes: [
-      { id: 'k_endure', name: 'Endurance', max: 3, d: '+{v} PM par tour en combat', per: 1, add: { regen: 1 } },
+      { id: 'k_endure', name: 'Endurance', max: 3, d: 'Régénération de PM +{v}', per: 1, add: { regen: 1 } },
       { id: 'k_second', name: 'Second souffle', max: 2, d: 'Une fois par combat, sous 30 % de PV, récupère {v} % de tes PV.', per: 15, hook: { secondWind: .15 } },
       { id: 'k_shield', name: "Frappe d'airain", max: 2, d: "Frappe du bouclier : +{v} % de chances d'étourdir.", per: 15, hook: { stunUp: .15 } },
       { id: 'k_loot', name: 'Butin du vétéran', max: 3, d: 'Or trouvé +{v} %, butin rare +{v} %', per: 10, add: { gold: 10, mf: 10 } },
-      { id: 'k_rally', name: 'Cri de ralliement', max: 1, d: 'Nouvelle technique : soigne 30 % des PV et augmente la Force de 30 % pendant 3 tours.',
-        skill: { id: 'rally', name: 'Cri de ralliement', cost: 12, lvl: 1, kind: 'buff', anim: 'atk2', desc: 'Soin de 30 % et Force +30 % pendant 3 tours.' } },
+      { id: 'k_rally', name: 'Cri de ralliement', max: 1, d: 'Nouvelle technique : soigne 30 % des PV et augmente la Force de 30 % pendant 8 s.',
+        skill: { id: 'rally', name: 'Cri de ralliement', cost: 12, lvl: 1, kind: 'buff', anim: 'atk2', desc: 'Soin de 30 % et Force +30 % pendant 8 s.' } },
     ] },
   ],
   fire: [
@@ -281,16 +284,16 @@ const TALENTS = {
       { id: 'f_focus', name: 'Focalisation', max: 3, d: 'Critique +{v} %, dégâts critiques +{v}0 %', per: 3, add: { crit: 3, critd: 10 } },
       { id: 'f_splash', name: 'Boule instable', max: 1, d: 'La Boule de feu éclabousse les autres ennemis (40 % des dégâts).', hook: { splash: .4 } },
       { id: 'f_heat', name: 'Surchauffe', max: 2, d: '+{v} % de dégâts magiques tant que tes PM dépassent la moitié.', per: 12, hook: { overheat: .12 } },
-      { id: 'f_nova', name: 'Supernova', max: 1, d: 'Nouvelle technique : une explosion ravageuse sur tous les ennemis.',
-        skill: { id: 'nova', name: 'Supernova', cost: 34, lvl: 1, kind: 'mag', mult: 2.9, all: true, burn: .6, anim: 'cast', meteor: true, desc: 'Dégâts massifs à tous les ennemis.' } },
+      { id: 'f_nova', name: 'Supernova', max: 1, d: 'Nouvelle technique : une explosion ravageuse sur une large zone.',
+        skill: { id: 'nova', name: 'Supernova', cost: 34, lvl: 1, kind: 'mag', mult: 2.9, all: true, burn: .6, anim: 'cast', meteor: true, desc: 'Dégâts massifs dans une large zone.' } },
     ] },
     { name: 'Cendres', color: '#ffb25a', nodes: [
       { id: 'f_embers', name: 'Braises tenaces', max: 3, d: 'Dégâts de brûlure +{v} %', per: 20, add: { burn: 20 } },
       { id: 'f_ignite', name: 'Combustion vive', max: 2, d: '+{v} % de chances de brûler', per: 15, hook: { burnChance: .15 } },
       { id: 'f_spread', name: 'Propagation', max: 1, d: "Quand un ennemi qui brûle meurt, la brûlure gagne les autres.", hook: { spread: 1 } },
       { id: 'f_combust', name: 'Combustion améliorée', max: 2, d: 'Combustion inflige ×{v} au lieu de ×2 sur une cible qui brûle.', per: .5, base: 2, hook: { combustUp: .5 } },
-      { id: 'f_wall', name: 'Mur de flammes', max: 1, d: 'Nouvelle technique : enflamme tous les ennemis à coup sûr.',
-        skill: { id: 'firewall', name: 'Mur de flammes', cost: 14, lvl: 1, kind: 'mag', mult: .8, all: true, burn: 1, anim: 'jet', desc: 'Touche et brûle tous les ennemis.' } },
+      { id: 'f_wall', name: 'Mur de flammes', max: 1, d: 'Nouvelle technique : un cône de flammes qui enflamme à coup sûr.',
+        skill: { id: 'firewall', name: 'Mur de flammes', cost: 14, lvl: 1, kind: 'mag', mult: .8, all: true, burn: 1, anim: 'jet', desc: 'Touche et brûle tout ce qui est devant toi.' } },
     ] },
     { name: 'Phénix', color: '#ffd76b', nodes: [
       { id: 'f_mana', name: 'Réserve de mana', max: 3, d: 'PM max +{v} %', per: 8, pct: { mp: .08 } },
@@ -314,15 +317,15 @@ const TALENTS = {
       { id: 'w_barrier', name: "Barrière d'éther", max: 2, d: 'Barrière : +{v} % de réduction des dégâts.', per: 10, hook: { barrierUp: .1 } },
       { id: 'w_guard', name: 'Esprit protecteur', max: 3, d: 'PV max +{v} %', per: 5, pct: { hp: .05 } },
       { id: 'w_pure', name: 'Purification', max: 1, d: 'Soin te rend aussi 10 PM.', hook: { healMana: 10 } },
-      { id: 'w_commune', name: 'Communion', max: 1, d: 'Nouvelle technique : soigne 60 % des PV, purge les altérations et lève une Barrière.',
-        skill: { id: 'commune', name: 'Communion', cost: 20, lvl: 1, kind: 'heal', pct: .6, barrier: 2, anim: 'cast', desc: 'Grand soin et Barrière pendant 2 tours.' } },
+      { id: 'w_commune', name: 'Communion', max: 1, d: 'Nouvelle technique : soigne 60 % des PV, purge les altérations et lève une Barrière (5 s).',
+        skill: { id: 'commune', name: 'Communion', cost: 20, lvl: 1, kind: 'heal', pct: .6, barrier: 2, anim: 'cast', desc: 'Grand soin et Barrière pendant 5 s.' } },
     ] },
     { name: 'Errance', color: '#8fd3ff', nodes: [
       { id: 'w_step', name: 'Pas léger', max: 3, d: '{v} % de chances d\'esquiver une attaque', per: 4, hook: { dodge: .04 } },
       { id: 'w_eye', name: 'Œil du chineur', max: 3, d: 'Butin rare +{v} %', per: 10, add: { mf: 10 } },
       { id: 'w_purse', name: 'Bourse du voyageur', max: 2, d: 'Or trouvé +{v} %', per: 15, add: { gold: 15 } },
-      { id: 'w_med', name: 'Méditation', max: 3, d: '+{v} PM par tour en combat', per: 1, add: { regen: 1 } },
-      { id: 'w_pact', name: 'Pacte des esprits', max: 1, d: 'À chacun de tes tours, 35 % de chances qu\'un esprit frappe un ennemi.', hook: { spiritPact: .35 } },
+      { id: 'w_med', name: 'Méditation', max: 3, d: 'Régénération de PM +{v}', per: 1, add: { regen: 1 } },
+      { id: 'w_pact', name: 'Pacte des esprits', max: 1, d: 'Toutes les 3 s en combat, 35 % de chances qu\'un esprit frappe un ennemi.', hook: { spiritPact: .35 } },
     ] },
   ],
 };
