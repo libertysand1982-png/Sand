@@ -68,7 +68,10 @@ small,.mute{color:var(--mute)}
 .gbar b{position:relative;font-size:11px;line-height:10px;padding-left:4px;font-weight:600;text-shadow:1px 1px 0 #000;display:block}
 #quest{max-width:300px;padding:8px 12px;font-size:15px}
 #quest b{color:var(--gold);display:block;font-size:13px}
+#side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #tools{display:flex;gap:6px}
+#tools .btn.gold{box-shadow:inset 0 -4px 0 #0b1024,inset 0 0 0 2px var(--gold);color:var(--gold)}
+#mini{width:220px;height:130px;padding:0;image-rendering:pixelated;cursor:pointer;display:block}
 #tools .btn{padding:6px 10px;text-align:center;min-width:44px}
 #prompt{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);padding:8px 14px;font-size:16px;pointer-events:none}
 /* rubans pixel (assets/ui) : étirés horizontalement, agrandis ×3 */
@@ -107,6 +110,34 @@ small,.mute{color:var(--mute)}
 /* fenêtres */
 #modal{position:absolute;inset:0;display:grid;place-items:center;background:#05070fb0;padding:12px}
 #modal .px{width:min(560px,100%);max-height:90vh;overflow:auto}
+#modal .px.wide{width:min(900px,100%)}
+#modal h3{margin:14px 0 4px;color:var(--gold);font-size:18px}
+.mute{color:var(--mute)}
+.stgrid{display:grid;grid-template-columns:repeat(4,auto 1fr);gap:2px 10px;font-size:15px;background:#0d1330;border:2px solid #05070f;padding:6px 10px;border-radius:3px}
+.stgrid b{text-align:right;color:#fff6d8}
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.eqgrid .slot{padding:6px 8px;font-size:14px;line-height:1.2}
+.eqgrid .slot.on,.icb.on{outline:2px solid var(--gold)}
+.detail{margin-top:10px;padding:10px;background:#0d1330;border:2px solid #05070f;border-radius:3px}
+.detail .row{margin-top:8px}
+.cmp{margin-top:6px;font-size:14px}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,52px);gap:6px}
+.icb{position:relative;width:52px;height:52px;padding:4px;background:#141b36;border:2px solid #05070f;border-radius:4px;cursor:pointer}
+.icb .gi{width:40px;height:40px}
+.icb i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:12px;text-shadow:1px 1px 0 #000}
+.icb i.up{color:var(--xp)}.icb i.x{color:var(--hp)}
+.gi{border:2px solid #3a4675}
+.gi.big{width:56px;height:56px}
+.loot{margin:8px 0;padding:8px;background:#0d1330;border:2px solid #05070f;border-radius:3px}
+.tree{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.br h3{text-align:center}
+.tal{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;margin-bottom:6px;padding:6px 8px;font-size:14px;line-height:1.2;opacity:.55}
+.tal.has,.tal.can{opacity:1}
+.tal.can{box-shadow:inset 0 -4px 0 #0b1024,inset 0 0 0 2px var(--gold)}
+.tal.has .cost{color:var(--xp)}
+.tal.lock{filter:grayscale(.8)}
+.ti{flex:none;width:32px;height:32px;background:url(assets/ui/talents.png) no-repeat;image-rendering:pixelated;border:2px solid #05070f;border-radius:3px}
+#bigmap{display:block;width:100%;height:auto;image-rendering:pixelated;background:#0b0f20;border:2px solid #05070f;border-radius:3px}
 #modal h2{margin:0 0 6px;color:var(--gold);font-size:30px;line-height:1.05}
 #modal .grid{display:grid;gap:8px;margin-top:10px}
 .gi{width:40px;height:40px;flex:none;border-radius:6px;background:#141b36;image-rendering:auto}
@@ -127,6 +158,10 @@ small,.mute{color:var(--mute)}
 @media (max-width:700px){
   body{font-size:16px}
   #quest{display:none}
+  #mini{width:150px;height:88px}
+  #tools .btn{padding:5px 7px;min-width:0;font-size:14px}
+  .tree{grid-template-columns:1fr}
+  .stgrid{grid-template-columns:repeat(2,auto 1fr)}
   #stats .bars{width:110px}
   #battle{grid-template-columns:1fr}
   #bparty{display:none}
@@ -152,9 +187,14 @@ small,.mute{color:var(--mute)}
       </div>
     </div>
     <div id="quest" class="px"><b>Objectif</b><span id="questt"></span></div>
-    <div id="tools">
-      <button class="btn" id="bBag" title="Sac (I)">Sac</button>
-      <button class="btn" id="bSnd" title="Son (M)">Son</button>
+    <div id="side">
+      <div id="tools">
+        <button class="btn" id="bBag" title="Sac (I)">Sac</button>
+        <button class="btn" id="bTal" title="Talents (T)">Talents</button>
+        <button class="btn" id="bMap" title="Carte (C)">Carte</button>
+        <button class="btn" id="bSnd" title="Son (M)">Son</button>
+      </div>
+      <canvas id="mini" class="px" width="220" height="130" title="Carte du monde (C)"></canvas>
     </div>
   </div>
   <div id="prompt" class="px hide"></div>
@@ -184,7 +224,7 @@ small,.mute{color:var(--mute)}
         <button class="btn gold" id="bNew">Nouvelle partie</button>
         <button class="btn hide" id="bCont">Continuer</button>
       </div>
-      <div class="keys">Flèches / ZQSD pour marcher · E ou Espace pour parler · ou clique / touche le sol pour te déplacer</div>
+      <div class="keys">Flèches / ZQSD pour marcher · E ou Espace pour parler · I sac · T talents · C carte · ou clique / touche le sol pour te déplacer</div>
     </div>
   </div>
 
