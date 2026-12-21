@@ -9,7 +9,7 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
 ## Menu et création du personnage
 
 - Écran titre avec braises animées : Nouvelle partie, Continuer, Options.
-- **Nom choisi par le joueur.**
+- **Nom choisi par le joueur** et **portrait peint** à choisir parmi 22.
 - **Trois classes** : Guerrier (Rage), Mage (Mana), Archer (Concentration). Chacune a son aperçu animé et ses huit techniques. Les archétypes (Paladin, Mage de feu, Prêtre, Chasseur…) viendront plus tard.
 - **Attributs à la D&D** : Force, Dextérité, Constitution, Intelligence, Sagesse, Charisme.
   - Achat de 27 points ; chaque attribut part de 8, et au-delà de 13 chaque point coûte plus cher (maximum 15).
@@ -30,7 +30,7 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
 - Déplacement au clic (recherche de chemin A*) ou au clavier ; les forêts et les marais ralentissent, les routes accélèrent.
 - 22 groupes d'ennemis patrouillent, avec un médaillon de niveau coloré selon le danger. Ils vous prennent en chasse ; s'ils vous touchent, le combat commence.
 - Lieux :
-  - **Brumeval**, le village : Ysolde, l'auberge, l'échoppe de Tobin, la forge de Bors ;
+  - **Brumeval**, le village où l'on entre à pied (voir plus bas) ;
   - le moulin, le Bois des Murmures et le Marais de Fiel ;
   - trois repaires de gardiens : Camp de Varek (niveau 5), Ruines de Saint-Aldo (niveau 7), Crypte des Noyés (niveau 8) ;
   - la **Tour de Malkar**, scellée avant le niveau 10 ;
@@ -61,7 +61,7 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
   - le Champion d'os frappe le sol autour de lui ;
   - la Mère des goules bondit sur le héros ;
   - Malkar lance des salves d'éclairs, des zones multiples et un anneau qu'il faut traverser en roulant ; il invoque des squelettes et se téléporte.
-- Les PV et les fioles persistent entre les combats ; on se repose à l'auberge, ce qui fait aussi revenir les ennemis.
+- Les PV et les fioles persistent entre les combats ; on se repose à l'auberge de Brumeval, ce qui fait aussi revenir les ennemis.
 - **Mort** : on se réveille à Brumeval et on laisse la moitié de son or sur les lieux. On peut le récupérer en y retournant, à condition de ne pas mourir avant.
 
 ## Classes et techniques
@@ -87,24 +87,53 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
 - Huit légendaires uniques, chacun avec un effet propre (Croc-de-Brume, Bâton de l'Hiver éternel, Murmure du Vent, Cuirasse de Varek…).
 - Sacoche avec personnage en pied, infobulles comparées à l'objet porté, marchand qui achète et vend.
 
-## Quêtes
+## Le village de Brumeval
 
-- Principale : *La malédiction du Val* (Ysolde).
-- Secondaires :
-  - *Marchandises volées* (Tobin) ;
-  - *Les morts qui marchent* (Bors) ;
-  - *Les trois gardiens* (Bors).
-- Bors vend aussi des fioles supplémentaires.
+- On y entre à pied : un vrai village isométrique bâti avec le Fantasy tileset.
+  - Auberge du Chaudron sur deux étages, chapelle en pierre au toit d'ardoise, échoppe de Tobin, forge de Bors, maison de l'herboriste, maison du meunier.
+  - Place pavée avec fontaine, braséro d'Ysolde, étals du marché, tours de guet à l'entrée, camp du chasseur Kael.
+  - Lumière du soir, torches et feux qui éclairent la nuit, lucioles, couronne d'arbres autour du village.
+- Déplacement au clavier (ZQSD/WASD) ou au clic. On parle avec **E** ou en cliquant sur un villageois.
+- Les villageois se tournent vers le héros et lancent des phrases quand on passe près d'eux. Un **!** signale une quête à prendre, un **?** une quête à rendre.
+- La route du sud ramène à la carte. Après une mort, on se réveille au village.
+
+## Dialogues et quêtes
+
+- **Dialogues illustrés** : portrait peint du villageois, portrait du héros, choix numérotés (touches 1 à 9).
+- **Jets d'attributs à la D&D** : certaines répliques demandent un jet, par exemple « [Charisme 12] » ou « [Intelligence 13] ». Le jeu lance d20 + modificateur et affiche le résultat ; un 20 réussit toujours, un 1 échoue toujours.
+- **Récompenses** : or, expérience, objets, choix d'un objet parmi plusieurs (à la Baldur's Gate), fiole supplémentaire, fioles plus puissantes, point d'attribut, nuits offertes à l'auberge, titres.
+- **Objectifs** : abattre des ennemis (parfois dans un biome précis), récupérer des objets sur les ennemis, explorer un lieu, vaincre un gardien, atteindre un niveau, parler à quelqu'un, ou livrer un combat scénarisé en arrivant sur un lieu.
+- **Choix à conséquences** : refuser l'or du meunier donne des nuits gratuites et le titre « Cœur d'or ». Rendre ou non les pages noires à l'Inconnu affaiblit Malkar ou vous vaut la bénédiction d'Anselme.
+- Onze villageois, 19 quêtes en chaînes :
+  - *La malédiction du Val* (Ysolde, Garin) : Le dernier village → La brume qui marche → Les trois gardiens → Le sceau de la tour ;
+  - *Les routes de l'est* (Tobin) : Marchandises volées → Les receleurs du moulin → La tête de Varek ;
+  - *La forge de Bors* : Les morts qui marchent → Du fer d'os → Le Champion d'os ;
+  - *Les herbes de brume* (Liane) : Fleurs de fiel → Le cœur de la Mère ;
+  - *Les chasses de Kael* : Chasse aux cogneurs → Le marais rôde ;
+  - *Le fils du meunier* (Gaspard) ; *Le repos des morts* (Frère Anselme) ; *Le Chaudron* (Marthe) ; *Les pages noires* (l'Inconnu, à partir du niveau 5) ;
+  - *Le tableau des primes* (Garin), renouvelable.
+- L'auberge de Marthe soigne, remplit les fioles et sauvegarde ; Bors souffle des fioles supplémentaires ; Tobin tient boutique.
+
+## Le grimoire du héros (touche J)
+
+- **Épopée** : l'histoire du héros s'écrit d'elle-même, chapitre par chapitre selon la quête principale. Elle retient les quêtes accomplies, les rencontres, les lieux découverts, les gardiens vaincus, les choix faits, les morts et les hauts faits.
+- **Quêtes** : quêtes en cours avec le portrait de celui qui les a données, la progression de chaque objectif, les quêtes disponibles au village et celles déjà accomplies.
+- **Bestiaire** : chaque créature rencontrée, son histoire et le nombre d'exemplaires abattus. Le point faible se révèle après 5 victoires (ou après avoir vaincu le gardien).
+- **Hauts faits** : 22 hauts faits avec barre de progression. Beaucoup donnent un **titre**, affiché sous le nom du héros, et une récompense ; par exemple, **Fléau des goules** pour 500 goules abattues, avec une arme épique. On choisit le titre porté.
+- **Aptitudes** : attributs, techniques de la classe et commandes. **Inventaire** ouvre la sacoche.
+- Les anciennes sauvegardes sont reprises : le grimoire s'ouvre sur une première page et la trame reprend là où elle en était.
 
 ## Fichiers
 
 - `index.html` : interface et styles (menus, création, HUD, barre de sorts, fenêtres).
-- `data.js` : règles, classes, techniques, ennemis, objets, carte et quêtes.
+- `data.js` : règles, classes, techniques, ennemis, objets et carte.
 - `fts.js` : ancres des pièces du Fantasy tileset, des effets et de l'atlas d'icônes.
 - `core.js` : chargement, dessin des sprites à 8 directions, sons, statistiques, génération du butin, sauvegarde.
 - `world.js` : carte du Val (peinture, brouillard, chemins, groupes).
 - `arena.js` : combats en instance (héros, techniques, IA, télégraphes, boss).
-- `ui.js` : écrans et fenêtres.
+- `quests.js` : villageois, quêtes en chaîne, dialogues, jets d'attributs, épopée, bestiaire et hauts faits.
+- `village.js` : le village où l'on marche (bâtiments, villageois, lumières).
+- `ui.js` : écrans et fenêtres, dont le grimoire.
 - `main.js` : boucle de jeu et commandes.
 
 ## Ressources
@@ -113,6 +142,7 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
   - Le mage est le lanceur de sorts du pack, teinté en bleu.
   - L'archer est le rôdeur encapuchonné du pack, teinté en vert. Le pack n'a pas d'archer isométrique avec un arc ; les flèches sont dessinées par le jeu.
 - Icônes d'objets et de techniques : packs CraftPix.
+- Portraits peints des villageois et du héros : *Free RPG Fantasy Avatar Icons* (CraftPix).
 - Musique : *Fantasy RPG Music Pack*.
 - Bruitages : *150+ Free RPG Sounds*.
 - L'ancienne version (monde ouvert à trois héros) reste dans l'historique git.

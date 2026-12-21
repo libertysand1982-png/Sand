@@ -69,6 +69,45 @@ FTS.tent = [37, 50, 1];
 FTS.bigrock = [29, 42, 1];
 FTS.statue2 = [27, 64, 1];
 FTS.pillar = [18, 48, 1];
+
+// village : bâtiments composés et accessoires (bake_village.txt)
+FTS.inn = [71, 158, 1];
+FTS.chapel = [103, 158, 1];
+FTS.hwood = [71, 98, 1];
+FTS.fountain = [43, 29, 1];
+FTS.brazier = [43, 29, 1];
+FTS.watch = [41, 78, 1];
+FTS.mstall = [42, 49, 1];
+FTS.mstall2 = [42, 49, 1];
+FTS.stallroof = [42, 50, 1];
+FTS.bigtent = [48, 54, 1];
+FTS.redtent = [35, 29, 1];
+FTS.veg = [16, 22, 1];
+FTS.bench = [24, 21, 1];
+FTS.bench2 = [23, 20, 1];
+FTS.rack = [24, 37, 1];
+FTS.shields = [24, 57, 1];
+FTS.hsign = [36, 65, 1];
+FTS.board = [18, 32, 1];
+FTS.banner2 = [29, 70, 1];
+FTS.banner3 = [29, 70, 1];
+FTS.hedge = [46, 62, 1];
+FTS.hedge2 = [46, 74, 1];
+FTS.shrub = [37, 33, 1];
+FTS.flow1 = [31, 20, 1];
+FTS.flow2 = [31, 20, 1];
+FTS.flow3 = [31, 20, 1];
+FTS.grassb = [42, 32, 1];
+FTS.grassb2 = [42, 32, 1];
+FTS.haypile = [42, 32, 1];
+FTS.haypile2 = [38, 59, 1];
+FTS.chest = [23, 26, 1];
+FTS.angel = [22, 47, 1];
+FTS.rwell = [36, 58, 1];
+FTS.lantern = [36, 72, 1];
+FTS.wagon = [20, 37, 1];
+FTS.table = [34, 61, 1];
+FTS.pot = [26, 48, 1];
 const FX2 = {
   fx_aoe: [74, 64, 15, 148],
   fx_bolt: [63, 31, 15, 76],

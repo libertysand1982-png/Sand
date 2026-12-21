@@ -175,6 +175,68 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
 #sheet{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,96vw);display:grid;grid-template-columns:1fr 1fr;gap:20px}
 #sheet .arow{grid-template-columns:118px 54px 44px 34px 1fr}
 #journal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);max-height:86vh;overflow:auto}
+/* grimoire du héros */
+#grim{left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,96vw);height:min(640px,90vh);display:flex;flex-direction:column;padding:0;background:linear-gradient(#2a2117,#1d1711);overflow:hidden}
+.gtabs{display:flex;gap:2px;padding:10px 44px 0 14px;border-bottom:1px solid var(--edge);background:#0004}
+.gtabs button{background:#1a140f;border:1px solid var(--edge);border-bottom:0;color:var(--dim);font:400 17px var(--serif);padding:6px 14px;border-radius:6px 6px 0 0;cursor:pointer}
+.gtabs button.on,.gtabs button:hover{color:var(--gold2);background:#3a2d1e}
+.gpage{flex:1;overflow:auto;padding:16px 26px 24px;background:radial-gradient(ellipse at 50% 0,#3b2f2133,#0000 70%)}
+.gpage h2{font-size:28px;margin:0}.gsub{color:var(--dim);font-size:14px;margin:2px 0 10px}
+.chap{font-size:19px;color:var(--gold);margin:16px 0 6px;border-bottom:1px solid #5d4a3266;padding-bottom:3px}.chap.dim{opacity:.5}
+.ep{margin:6px 0;line-height:1.6;font-size:16px;color:#e8dcc2;text-align:justify}
+.ep+.ep{clear:left}
+.ep.first::first-letter{font:400 34px/1 var(--serif);color:var(--gold2);float:left;margin:3px 6px 0 0}
+.ep.place{color:#c9d8b8}.ep.boss{color:#f0c8a0}.ep.choix{color:#d8c8f0;font-style:italic}.ep.ach{color:var(--gold2)}.ep.death{color:#e0a090}.ep.npc{color:#b8ab90;font-size:15px}
+.gempty{color:var(--dim);font-style:italic}.gdone{color:#a89a7e;font-size:14px;line-height:1.6}
+.gq{display:flex;gap:12px;padding:10px;margin:8px 0;background:#0003;border:1px solid #5d4a3277;border-radius:6px}.gq.main{border-color:var(--edge2)}
+.gqp{width:56px;height:56px;flex:none;border:1px solid var(--edge2);border-radius:4px;background-size:cover}
+.gqc{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}.gq b{font:400 18px var(--serif);color:var(--gold2)}
+.gqo{font-size:14px;color:#d8c9a9;margin-top:2px}.gqo.ok{color:#8fc27a}.gqr{color:#ffe27a;margin-top:4px;font-size:14px}
+.gbeasts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gb{display:flex;gap:10px;padding:8px;background:#0003;border:1px solid #5d4a3266;border-radius:6px}.gb.boss{border-color:#8c3f3f}
+.gb canvas{width:96px;height:100px;flex:none;image-rendering:pixelated;background:radial-gradient(#3a2d1e,#120e0a);border-radius:4px}
+.gb b{font:400 18px var(--serif);color:var(--gold2)}.gb.unk b{color:var(--dim)}.gb p{margin:4px 0;font-size:13px;line-height:1.45;color:#d8c9a9}
+.gk{font-size:13px;color:#c8a46a}.gtip{color:#9fd08a!important}.gtip.dim{color:var(--dim)!important}
+.gtag{display:inline-block;font-size:11px;border:1px solid #8c3f3f;color:#f0a090;border-radius:3px;padding:0 4px;margin-left:6px;vertical-align:2px}.gtag.lockt{border-color:var(--edge);color:var(--dim)}
+.gtitles{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--dim)}
+.gtitles button{background:#1a140f;border:1px solid var(--edge);color:#d8c9a9;border-radius:12px;padding:2px 10px;cursor:pointer;font:14px var(--text)}.gtitles button.on{border-color:var(--gold);color:var(--gold2);background:#3a2d1e}
+.gach{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ga{display:flex;gap:10px;padding:8px;background:#0003;border:1px solid #5d4a3255;border-radius:6px;opacity:.75}.ga.ok{opacity:1;border-color:var(--edge2);background:#3a2d1e55}
+.gai{font-size:26px;color:var(--dim);width:30px;text-align:center}.ga.ok .gai{color:var(--gold2);text-shadow:0 0 8px #ffcf6a}
+.ga b{font:400 17px var(--serif);color:var(--gold2)}.gad{font-size:13px;color:#c8b998}.gar{font-size:12px;color:var(--dim);margin-top:2px}
+.gabar{height:4px;background:#0006;border-radius:2px;margin-top:4px;overflow:hidden}.gabar i{display:block;height:100%;background:linear-gradient(90deg,#8c6d3f,#f7dc95)}
+.gattrs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}.gattrs div{text-align:center;background:#0003;border:1px solid #5d4a3266;border-radius:6px;padding:6px}
+.gattrs span{display:block;font-size:12px;color:var(--dim)}.gattrs b{font:400 24px var(--serif);color:var(--gold2)}.gattrs small{display:block;color:#9fd08a}
+.gskills{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gs{display:flex;gap:10px;padding:8px;background:#0003;border:1px solid #5d4a3255;border-radius:6px}.gs.lock{opacity:.5}
+.gs b{font:400 17px var(--serif);color:var(--gold2)}.gs p{margin:3px 0 0;font-size:13px;line-height:1.4;color:#d8c9a9}.gs .ic{flex:none}
+/* dialogues illustrés */
+#dlg{position:absolute;z-index:12;left:50%;bottom:18px;transform:translateX(-50%);width:min(980px,96vw);display:grid;grid-template-columns:170px 1fr 92px;gap:16px;padding:14px 16px;background:linear-gradient(#251d15f2,#18120df2)}
+.dpor{width:170px;height:170px;background-size:cover;border:2px solid var(--edge2);border-radius:6px;box-shadow:0 0 0 1px #000,0 6px 18px #000a}
+.dme{width:92px;height:92px;align-self:end;background-size:cover;border:1px solid var(--edge);border-radius:6px;opacity:.85;transform:scaleX(-1)}
+.dwho{font:400 26px var(--serif);color:var(--gold2)}.dwho small{font:italic 15px var(--text);color:var(--dim);margin-left:10px}
+.dtxt{margin:6px 0 10px;font-size:17px;line-height:1.55;color:#eadcc0;max-height:34vh;overflow:auto}.dtxt b{color:#ffe0a0;font-weight:600}
+.dch{display:flex;flex-direction:column;gap:4px}
+.dopt{text-align:left;background:#0000;border:1px solid #0000;color:#e8d8b8;font:16px var(--text);padding:4px 8px;border-radius:4px;cursor:pointer}
+.dopt:hover{background:#3a2d1e;border-color:var(--edge)}.dopt .k{display:inline-block;width:20px;color:var(--gold);font-weight:700}
+.dopt.quest{color:#ffe27a}.dopt.bye{color:var(--dim)}.qm{font-weight:700;color:#ffcf4a}
+.chk{color:#c8a0ff;font-weight:600}
+.roll{margin:0 0 8px;padding:5px 10px;border-radius:4px;font-size:15px}.roll.ok{background:#2c4a2088;color:#b8f0a0}.roll.ko{background:#4a202088;color:#f0b0a0}
+.qtitle{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}.qtitle b{color:var(--gold2);text-transform:none;font:400 18px var(--serif);letter-spacing:0}
+.qobj{margin:8px 0 4px;padding:6px 10px;border-left:2px solid var(--gold);background:#0003;font-size:15px;color:#d8c9a9}
+.qrew{margin-top:6px;color:#f7dc95;font-size:15px}.qdone{font:400 20px var(--serif);color:#9fd08a}.loot{margin-top:4px}
+.pick{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.pk{display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;padding:8px;background:#0005;border:2px solid;border-radius:6px;cursor:pointer;font:14px var(--text)}.pk:hover{background:#3a2d1e;transform:translateY(-2px)}
+#vilHint{left:50%;bottom:12px;transform:translateX(-50%);background:#000a;padding:5px 14px;border-radius:14px;font-size:14px;color:#d8c9a9;pointer-events:none}
+#vilHint kbd{border:1px solid var(--edge);background:#2a2119;padding:0 5px;border-radius:3px;color:var(--gold2);font:600 12px var(--text)}
+#dlg:not(.hidden)~#vilHint{display:none}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30}
+#questTrack .qmain{color:#ffcf6a}#questTrack .qready{color:#ffe27a}
+/* choix du portrait */
+.porbox label{display:block;font-size:13px;color:var(--dim);margin-bottom:3px}
+#cPor{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;margin-top:6px}
+#cPor .pp{width:100%;aspect-ratio:1;background-size:cover;border:2px solid #0000;border-radius:4px;cursor:pointer;opacity:.6;padding:0}
+#cPor .pp:hover{opacity:1}#cPor .pp.on{border-color:var(--gold2);opacity:1;box-shadow:0 0 8px #ffcf6a88}
+#pPortrait{border-radius:50%}
 .q{margin:10px 0;padding:8px 10px;background:#0006;border-left:3px solid var(--edge2)}
 .q.done{opacity:.55}
 .q b{font-family:var(--serif);font-weight:400;font-size:19px;color:var(--gold2)}
@@ -237,6 +299,8 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
       <div class="classes" id="cClasses"></div>
       <div class="clsdesc" id="cDesc"></div>
       <div class="skillrow" id="cSkills"></div>
+      <h3 style="font-size:22px;margin-top:14px">Portrait</h3>
+      <div class="porbox"><div id="cPor"></div></div>
     </section>
     <section class="attrs">
       <div class="top"><h3 style="font-size:22px">Attributs</h3><div class="pts">Points : <b id="cPts">27</b></div></div>
@@ -263,7 +327,7 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
     <span class="gold" id="pGold">0 or</span>
     <button class="hbtn" id="hChar" title="Personnage (C)">Att<small>C</small></button>
     <button class="hbtn" id="hInv" title="Inventaire (I)">Sac<small>I</small></button>
-    <button class="hbtn" id="hJour" title="Journal (J)">Jnl<small>J</small></button>
+    <button class="hbtn" id="hJour" title="Grimoire (J)">Grm<small>J</small></button>
     <button class="hbtn" id="hOpt" title="Options (Échap)">≡<small>Esc</small></button>
   </div>
   <div id="questTrack" class="hud"></div>
@@ -284,8 +348,10 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
 
   <div id="inv" class="panel frame hidden"></div>
   <div id="sheet" class="panel frame hidden"></div>
-  <div id="journal" class="panel frame hidden"></div>
-  <div id="town" class="panel frame hidden"></div>
+  <div id="grim" class="panel frame hidden"></div>
+  <div id="dlg" class="frame hidden"></div>
+  <div id="vilHint" class="hud hidden"></div>
+  <div id="fade"></div>
   <div id="shop" class="panel frame hidden"></div>
   <div id="talk" class="panel frame hidden"></div>
   <div id="overlay" class="hidden"><div class="box frame" id="overBox"></div></div>
@@ -298,6 +364,8 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
 <script src="core.js"></script>
 <script src="world.js"></script>
 <script src="arena.js"></script>
+<script src="quests.js"></script>
+<script src="village.js"></script>
 <script src="ui.js"></script>
 <script src="main.js"></script>
 </body>

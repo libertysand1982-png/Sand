@@ -68,7 +68,7 @@ function buildArena(biome, seed) {
 // ------------------------------------------------------------------ début et fin du combat
 function startBattle(src) {
   closePanels(); overlayOff(); tipOff();
-  MODE = 'arena'; AR.src = src; AR.t = 0; AR.end = 0; AR.foes = []; AR.proj = []; AR.zones = []; AR.fx = []; AR.nums = []; AR.parts = []; AR.traps = []; AR.rings = []; AR.loot = null; AR.boss = null; AR.killed = []; AR.stop = 0;
+  MODE = 'arena'; AR.src = src; AR.t = 0; AR.end = 0; AR.foes = []; AR.proj = []; AR.zones = []; AR.fx = []; AR.nums = []; AR.parts = []; AR.traps = []; AR.rings = []; AR.loot = null; AR.boss = null; AR.killed = []; AR.stop = 0; AR.hurt = 0;
   const lair = src.lair, G = src.group;
   const biome = lair ? lair.biome : G.biome, lvl = lair ? lair.lvl : G.lvl;
   AR.lvl = lvl;
@@ -85,10 +85,11 @@ function startBattle(src) {
     const F = FOES[key], a = -Math.PI * .75 + (i - (n - 1) / 2) * .55, r = F.boss ? 3.6 : 3.4 + (i % 2) * .7;
     const f = { key, F, lvl: l, x: Math.cos(a) * r, y: Math.sin(a) * r, r: .34 * (F.scale || 1), hpMax: Math.round(foeHp(l) * F.hp), state: 'idle', st: rnd(.15, .45), cd: rnd(.4, 1.2), fx: .7, fy: .7, row: 1, poise: 0, stun: 0, frozen: 0, slow: 0, root: 0, dots: [], vuln: 0, mark: 0, flash: 0, t: rnd(0, 3), lag: 1, combo: 0, ang: rnd(0, 6.28), id: Math.random(), shove: { x: 0, y: 0 } };
     f.hp = f.hpMax; f.row = dirRow(HERO.x - f.x, HERO.y - f.y);
-    AR.foes.push(f); return f;
+    AR.foes.push(f); S.met[key] = 1; return f;
   };
   if (lair) {
     const b = spawn(lair.boss, lvl, 0, 1); AR.boss = b; b.phase = 1;
+    if (lair.boss === 'malkar' && S.flags.malkarWeak) { b.hpMax = Math.round(b.hpMax * .85); b.hp = b.hpMax; }
     const esc = { varek: ['bandit', 'bandit'], champion: ['skel', 'skel'], matron: ['ghoul', 'ghoul'], malkar: [] }[lair.boss];
     esc.forEach((k, i) => { const f = spawn(k, lvl - 1, i === 0 ? -1.4 : 1.4, 1); f.x += i ? 1.5 : -1.5; });
     $('#bossBar').classList.remove('hidden'); $('#bossName').textContent = `${b.F.name} · niveau ${lvl}`;
@@ -123,7 +124,7 @@ function battleResult() {
       gold += Math.round(rnd(3, 8) * f.lvl * (f.F.boss ? 6 : 1) * P.goldFind);
       if (!f.minion && !f.F.boss && Math.random() < .2) items.push(genItem(f.lvl, rollRarity(f.lvl, odds)));
       S.kills[f.key] = (S.kills[f.key] || 0) + 1;
-      for (const q of ['tobin', 'bors']) if (S.q[q] != null && !S.q[q + '_done'] && QUESTS[q].kill.includes(f.key)) S.q[q]++;
+      S.met[f.key] = 1; qKill(f.key, AR.biome);
     }
     if (AR.boss) {
       const b = AR.boss, key = b.key;
@@ -133,14 +134,17 @@ function battleResult() {
       if (Math.random() < legend[1]) items.push(genItem(b.lvl + 1, 4, null, legend[0]));
       else if (key === 'malkar' && Math.random() < .5) items.push(genItem(b.lvl + 1, 4));
       S.bosses[key] = 1; S.flasks = Math.min(P.flaskMax, S.flasks + 1);
-      if (S.q.guardians != null && key !== 'malkar') S.q.guardians++;
+      qBoss(key); chron(`${S.name} vainquit ${b.F.name}${AR.hurt ? '' : ' sans recevoir la moindre blessure'}.`, 'boss', true); if (!AR.hurt) S.flags.flawless = 1;
     }
     if (src.group) S.dead[src.group.id] = 1;
     S.gold += gold;
     const lv0 = S.lvl; gainXp(xp);
     items.forEach(addItem); save();
     const final = AR.boss && AR.boss.key === 'malkar';
-    if (final) { S.q.main = 3; save(); }
+    if (src.quest) { qFightWon(src.quest); }
+    if (HERO.hp < P.hpMax * .1) S.flags.edge = 1;
+    if (items.some(i => i.rar >= 4)) { S.flags.legend = 1; items.filter(i => i.rar >= 4).forEach(i => chron(`${S.name} trouva ${i.name}, un objet de légende.`, 'ach', true)); }
+    checkAch(); save();
     const lootHtml = items.length ? `<div class="loot">${items.map((it, i) => `<div class="cell r${it.rar}" data-l="${i}"><div class="ic" style="${iconCss(it.icon)}"></div></div>`).join('')}</div>` : '<p class="hint">Aucun objet cette fois.</p>';
     const box = overlay(`<h2>${final ? 'La malédiction est levée' : AR.boss ? esc(AR.boss.F.name) + ' est tombé' : 'Victoire'}</h2>
       ${final ? `<p>La brume se déchire au-dessus du Val. Malkar n'est plus que cendres, et le Col du Nord s'ouvre devant ${esc(S.name)}. Le reste du monde vous attend… (prochaine région bientôt)</p>` : ''}
@@ -149,11 +153,11 @@ function battleResult() {
     box.querySelectorAll('[data-l]').forEach(el => { const it = items[+el.dataset.l]; el.onmousemove = e => tipAt(e, itemTip(it, { cmp: 1 })); el.onmouseleave = tipOff; });
     if (items.some(i => i.rar >= 3)) sfx('achieve');
   } else {
-    S.deaths++;
+    S.deaths++; if (S.deaths === 1) chron(`${S.name} tomba pour la première fois, et se réveilla au coin du feu de Brumeval. Le Val ne pardonne rien.`, 'death', true);
     const lost = Math.floor(S.gold * .5);
     S.gold -= lost; S.drop = lost > 0 ? { x: S.pos.x, y: S.pos.y, gold: lost } : null;
     S.hp = P.hpMax; S.flasks = P.flaskMax; S.dead = {}; S.pos = { x: 905, y: 1165 }; save();
-    overlay(`<h2 style="color:#c8402c">Vous êtes mort</h2><p>Vous vous réveillez au coin du feu de Brumeval.</p><p>${lost ? `Vous avez laissé <b style="color:var(--gold2)">${fmt(lost)} or</b> sur les lieux de votre mort. Retournez-y pour les récupérer… si vous ne mourez pas avant.` : ''}</p><p class="hint">Les ennemis du Val sont revenus.</p>`, [['Se relever', () => mapEnter()]]);
+    overlay(`<h2 style="color:#c8402c">Vous êtes mort</h2><p>Vous vous réveillez au coin du feu de Brumeval.</p><p>${lost ? `Vous avez laissé <b style="color:var(--gold2)">${fmt(lost)} or</b> sur les lieux de votre mort. Retournez-y pour les récupérer… si vous ne mourez pas avant.` : ''}</p><p class="hint">Les ennemis du Val sont revenus.</p>`, [['Se relever', () => villageEnter('brumeval')]]);
   }
 }
 function gainXp(n) {
@@ -165,9 +169,10 @@ function gainXp(n) {
     toast(`Niveau ${S.lvl} !`, true);
     const nw = [CLASSES[S.cls].lmb, CLASSES[S.cls].rmb, ...CLASSES[S.cls].skills].filter(k => SKILLS[k].lvl === S.lvl);
     nw.forEach(k => toast(`Nouvelle technique : <b>${SKILLS[k].name}</b>`));
-    if (S.lvl >= LEVEL_CAP) { S.xp = 0; if (S.q.main === 1) { S.q.main = 2; toast('Le sceau de la Tour de Malkar faiblit…', true); } }
+    if (S.lvl === 5) chron(`Au fil des combats, ${S.name} devint un ${CLASSES[S.cls].name.toLowerCase()} redouté du Val.`, 'lvl', true);
+    if (S.lvl >= LEVEL_CAP) { S.xp = 0; toast('Le sceau de la Tour de Malkar faiblit…', true); chron(`${S.name} atteignit enfin la force nécessaire pour briser le sceau de la tour.`, 'lvl', true); }
   }
-  updHud();
+  qLevel(); checkAch(); updHud();
 }
 
 // ------------------------------------------------------------------ barre de sorts
@@ -305,7 +310,7 @@ function hurtHero(raw, src, o = {}) {
   if (H.shield > 0) { const a = Math.min(H.shield, dmg); H.shield -= a; dmg -= a; if (a > 0) sparks(H.x, H.y, '#9fd3ff', 5); }
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
-  H.hp -= dmg; H.hitT = .25; H.inv = .3;
+  H.hp -= dmg; H.hitT = .25; H.inv = .3; if (dmg > 0) AR.hurt = 1;
   num(H.x, H.y, '-' + dmg, '#ff5a4a', dmg > st.hpMax * .2);
   sfx('phurt', .8); sfx(src && src.F.sfx === 'armor' ? 'armor' : 'flesh', .6); shake(o.heavy ? 9 : 5); hitstop(o.heavy ? .09 : .05);
   sparks(H.x, H.y, '#b5281c', 9);
@@ -494,7 +499,7 @@ function heroUpdate(dt) {
   // fiole
   if (PRESS.KeyR && !H.act) {
     if (S.flasks <= 0) num(H.x, H.y, 'Plus de fiole', '#ff8a7a');
-    else { S.flasks--; sfx('drink'); doAct({ k: 'drink', anim: 'idle', dur: 1, move: .3, face: false, hits: [[.65, () => { const h = P.hpMax * .45; H.hp = Math.min(P.hpMax, H.hp + h); num(H.x, H.y, '+' + Math.round(h), '#7dff8a', true); addFx({ k: 'fx2', key: 'fx_level', x: H.x, y: H.y, z: 0, fps: 24, anchor: 1, tint: '#ff6a5a', add: 1, s: .9 }); }]] }); }
+    else { S.flasks--; sfx('drink'); doAct({ k: 'drink', anim: 'idle', dur: 1, move: .3, face: false, hits: [[.65, () => { const h = P.hpMax * (.45 + (S.flaskPow || 0)); H.hp = Math.min(P.hpMax, H.hp + h); num(H.x, H.y, '+' + Math.round(h), '#7dff8a', true); addFx({ k: 'fx2', key: 'fx_level', x: H.x, y: H.y, z: 0, fps: 24, anchor: 1, tint: '#ff6a5a', add: 1, s: .9 }); }]] }); }
   }
   // garde / tir visé (clic droit maintenu)
   if (c.rmb === 'w_guard') {

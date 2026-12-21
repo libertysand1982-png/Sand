@@ -36,7 +36,9 @@ function openTitle() {
 function openCreate() {
   ac(); sfx('click');
   MODE = 'create';
-  UI.create = { cls: 'warrior', at: { for: 8, dex: 8, con: 8, int: 8, sag: 8, cha: 8 }, t: 0 };
+  UI.create = { cls: 'warrior', at: { for: 8, dex: 8, con: 8, int: 8, sag: 8, cha: 8 }, t: 0, por: null };
+  $('#cPor').innerHTML = HERO_POR.map(n => `<button class="pp" data-p="${n}" style="background-image:url(${portraitUrl(n)})" aria-label="Portrait ${n}"></button>`).join('');
+  $('#cPor').querySelectorAll('.pp').forEach(b => b.onclick = () => { UI.create.por = +b.dataset.p; sfx('click', .6); refreshCreate(); });
   const box = $('#cClasses'); box.innerHTML = '';
   for (const k in CLASSES) {
     const c = CLASSES[k], d = document.createElement('div');
@@ -65,6 +67,7 @@ function previewStats(cls, at) {
 function refreshCreate() {
   const C = UI.create, c = CLASSES[C.cls];
   document.querySelectorAll('.cls').forEach(d => d.classList.toggle('on', d.dataset.k === C.cls));
+  const por = C.por || c.por; document.querySelectorAll('#cPor .pp').forEach(b => b.classList.toggle('on', +b.dataset.p === por));
   $('#cDesc').innerHTML = `${c.desc}<div class="later">${c.later}</div>`;
   $('#cSkills').innerHTML = [c.lmb, c.rmb, ...c.skills].map(s => `<div class="ic" style="${iconCss(s)}" title="${esc(SKILLS[s].name)} (niveau ${SKILLS[s].lvl}) : ${esc(SKILLS[s].desc)}"></div>`).join('');
   const left = POINT_BUY - spent(); $('#cPts').textContent = left;
@@ -98,7 +101,7 @@ function startNew() {
   if (!name) { $('#cWarn').textContent = 'Donnez un nom à votre héros.'; $('#cName').focus(); return; }
   if (POINT_BUY - spent() > 0) { $('#cWarn').textContent = 'Répartissez tous vos points d\'attributs.'; return; }
   sfx('accept');
-  newState(name, UI.create.cls, UI.create.at);
+  newState(name, UI.create.cls, UI.create.at, UI.create.por || CLASSES[UI.create.cls].por);
   startGame(true);
 }
 
@@ -106,24 +109,32 @@ function startNew() {
 function updHud() {
   if (!S) return;
   const c = CLASSES[S.cls];
-  $('#pName').textContent = S.name; $('#pClass').textContent = `${c.name} · niveau ${S.lvl}`;
+  $('#pName').textContent = S.name; $('#pClass').textContent = `${S.title ? S.title + ' · ' : ''}${c.name} · niveau ${S.lvl}`;
   $('#pLv').textContent = S.lvl;
   $('#pXp').style.width = (S.lvl >= LEVEL_CAP ? 100 : S.xp / xpNeed(S.lvl) * 100) + '%';
   $('#pXp').parentElement.title = S.lvl >= LEVEL_CAP ? 'Niveau maximum de la région' : `Expérience : ${fmt(S.xp)} / ${fmt(xpNeed(S.lvl))}`;
   $('#pGold').textContent = fmt(S.gold) + ' or';
   $('#hChar').querySelector('.dot')?.remove();
   if (S.pts > 0) $('#hChar').insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-  // suivi de quête
-  const q = QUESTS.main.steps[S.q.main];
-  let h = `<b>${QUESTS.main.name}</b><div>${q}</div>`;
-  if (S.q.main === 1) h += `<div style="color:var(--dim)">Niveau ${S.lvl} / 10</div>`;
-  for (const k of ['tobin', 'bors', 'guardians']) { const v = S.q[k]; if (v != null && v >= 0 && v < QUESTS[k].goal) h += `<div>• ${QUESTS[k].text} : ${v} / ${QUESTS[k].goal}</div>`; else if (v != null && v >= QUESTS[k].goal && !S.q[k + '_done']) h += `<div style="color:var(--gold2)">• ${QUESTS[k].name} : à rendre à Brumeval</div>`; }
-  $('#questTrack').innerHTML = h;
+  // suivi des quêtes
+  const ids = Object.keys(S.qs || {}).filter(id => QUESTS[id] && ['active', 'ready'].includes(S.qs[id].st))
+    .sort((a, b) => (S.qs[b].st === 'ready') - (S.qs[a].st === 'ready') || (QUESTS[b].main ? 1 : 0) - (QUESTS[a].main ? 1 : 0)).slice(0, 4);
+  let h = '';
+  if (!S.qs?.main1) h = '<b>La malédiction du Val</b><div>Parler à Ysolde, sur la place de Brumeval.</div>';
+  for (const id of ids) {
+    const Q = QUESTS[id], s = S.qs[id];
+    h += `<b class="${Q.main ? 'qmain' : ''}">${esc(Q.name)}</b>`;
+    if (s.st === 'ready') h += `<div class="qready">→ Retourner voir ${esc(NPCS[Q.turnIn || Q.giver].name)}</div>`;
+    else Q.obj.forEach((o, i) => { if (s.p[i] < qNeed(o)) h += `<div>• ${esc(o.txt)}${qNeed(o) > 1 ? ` : ${s.p[i]} / ${qNeed(o)}` : ''}</div>`; });
+  }
+  $('#questTrack').innerHTML = h || '<div style="color:var(--dim)">Aucune quête en cours.</div>';
   drawPortrait();
 }
 function drawPortrait() {
-  const cv = $('#pPortrait'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64);
-  const gr = g.createRadialGradient(32, 40, 4, 32, 40, 40); gr.addColorStop(0, '#3a2e22'); gr.addColorStop(1, '#0e0b09'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const cv = $('#pPortrait'), g = cv.getContext('2d'); g.clearRect(0, 0, 64, 64);
+  const im = porImg(S.por || CLASSES[S.cls].por);
+  if (im.complete && im.naturalWidth) { g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, 64, 64); return; }
+  g.imageSmoothingEnabled = false; g.fillStyle = '#1a140f'; g.fillRect(0, 0, 64, 64);
   drawChar(g, CLASSES[S.cls].sprite, 'idle', .2, 32, 92, 1, 1.7);
 }
 function zoneBanner(name, sub) {
@@ -156,13 +167,15 @@ function tipOff() { $('#tip').classList.add('hidden'); }
 function cellHtml(it, lbl, extra = '') { return it ? `<div class="cell r${it.rar}"><div class="ic" style="${iconCss(it.icon)}"></div>${extra}</div>` : `<div class="cell empty" data-lbl="${lbl}"></div>`; }
 
 // ------------------------------------------------------------------ panneaux
-function closePanels() { for (const p of ['inv', 'sheet', 'journal', 'shop', 'talk']) $('#' + p).classList.add('hidden'); UI.open = null; tipOff(); }
+function closePanels() { for (const p of ['inv', 'sheet', 'grim', 'shop', 'talk']) $('#' + p).classList.add('hidden'); UI.open = null; tipOff(); }
 function togglePanel(name) {
   if (MODE === 'arena') { if (name !== 'opts') return toast('Pas en plein combat.'); }
-  if (UI.open === name) { closePanels(); if (TOWN.on) openTown(); return; }
-  closePanels(); if (name !== 'shop' && name !== 'talk') $('#town').classList.add('hidden');
+  if (name === 'journal') name = 'grim';
+  if (UI.open === name) { closePanels(); return; }
+  dlgClose();
+  closePanels();
   UI.open = name; sfx('inv', .7);
-  ({ inv: renderInv, sheet: renderSheet, journal: renderJournal, shop: renderShop })[name]();
+  ({ inv: renderInv, sheet: renderSheet, grim: renderGrim, shop: renderShop })[name]();
   $('#' + name).classList.remove('hidden');
 }
 function renderInv() {
@@ -232,124 +245,95 @@ function renderSheet() {
   p.querySelector('.x').onclick = closePanels;
   p.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { if (S.pts <= 0) return; S.base[b.dataset.k]++; S.pts--; sfx('click'); calcStats(); save(); renderSheet(); updHud(); });
 }
-function renderJournal() {
-  const p = $('#journal');
-  const m = QUESTS.main;
-  let h = `<button class="x" aria-label="Fermer">×</button><h2 style="font-size:28px">Journal</h2>
-  <div class="q"><b>${m.name}</b>${m.steps.map((s, i) => i <= S.q.main ? `<div style="${i < S.q.main ? 'text-decoration:line-through;opacity:.6' : ''}">${i < S.q.main ? '✓' : '•'} ${s}</div>` : '').join('')}</div>`;
-  for (const k of ['tobin', 'bors', 'guardians']) {
-    const Q = QUESTS[k], v = S.q[k]; if (v == null) continue; const done = S.q[k + '_done'];
-    h += `<div class="q ${done ? 'done' : ''}"><b>${Q.name}</b><div>${Q.text} : ${Math.min(v, Q.goal)} / ${Q.goal}${done ? ' · terminée' : v >= Q.goal ? ' · <span style="color:var(--gold2)">à rendre à Brumeval</span>' : ''}</div></div>`;
-  }
-  h += `<div class="sep"></div><h3>Le Val de Brumeval</h3><p class="hint">Une brume maudite recouvre le Val depuis que le mage Malkar s'est enfermé dans sa tour, au nord. Les morts se relèvent, les brigands pillent les routes. Le Col du Nord, seul chemin vers le reste du monde, est scellé tant que la malédiction dure.</p>
-  <h3>Commandes</h3><div class="keys">${KEYS_HTML}</div>`;
-  p.innerHTML = h; p.querySelector('.x').onclick = closePanels;
-}
-const KEYS_HTML = `<div><kbd>ZQSD</kbd>/<kbd>WASD</kbd> se déplacer</div><div><kbd>Clic G</kbd> attaque de base</div><div><kbd>Clic D</kbd> technique secondaire</div><div><kbd>Espace</kbd> roulade (invulnérable)</div><div><kbd>1</kbd>…<kbd>6</kbd> techniques</div><div><kbd>R</kbd> boire une fiole</div><div><kbd>C</kbd> personnage · <kbd>I</kbd> sacoche</div><div><kbd>J</kbd> journal · <kbd>Échap</kbd> pause</div><div>Carte : clic pour voyager, molette pour zoomer</div>`;
+const KEYS_HTML = `<div><kbd>ZQSD</kbd>/<kbd>WASD</kbd> se déplacer</div><div><kbd>Clic G</kbd> attaque de base</div><div><kbd>Clic D</kbd> technique secondaire</div><div><kbd>Espace</kbd> roulade (invulnérable)</div><div><kbd>1</kbd>…<kbd>6</kbd> techniques</div><div><kbd>R</kbd> boire une fiole</div><div><kbd>E</kbd> parler (village)</div><div><kbd>C</kbd> personnage · <kbd>I</kbd> sacoche</div><div><kbd>J</kbd> grimoire · <kbd>Échap</kbd> pause</div><div>Carte : clic pour voyager, molette pour zoomer</div>`;
+const TOWN = { on: false }; // l'ancien panneau du village a laissé place au village où l'on marche
+function closeTown() { }
 
-// ------------------------------------------------------------------ village de Brumeval
-const TOWN = { on: false, t: 0, cv: null };
-function openTown() {
-  closePanels(); TOWN.on = true; music('town'); ambience('amb_town');
-  const p = $('#town'); p.classList.remove('hidden');
-  const inn = 10 + S.lvl * 2;
-  const qs = townQuestState();
-  p.innerHTML = `<div><canvas id="townCv" width="640" height="400"></canvas><div class="hint" style="margin-top:6px">Brumeval, dernier village libre du Val. Les feux brûlent jour et nuit pour tenir la brume à distance.</div></div>
-  <div class="tmenu"><h2 style="font-size:32px">Brumeval</h2>
-    <button class="btn" data-a="ysolde">Ysolde, la gardienne des feux<small>${qs.ysolde}</small></button>
-    <button class="btn" data-a="inn">Auberge du Chaudron<small>Se reposer (${inn} or) : soins, fioles, sauvegarde. Les ennemis du Val reviennent.</small></button>
-    <button class="btn" data-a="tobin">Échoppe de Tobin<small>${qs.tobin}</small></button>
-    <button class="btn" data-a="bors">Forge de Bors<small>${qs.bors}</small></button>
-    <div class="sep"></div>
-    <button class="btn" data-a="leave">Reprendre la route</button>
-  </div>`;
-  p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => townAction(b.dataset.a, inn));
-  TOWN.cv = $('#townCv'); townDraw();
+// ------------------------------------------------------------------ grimoire du héros
+const GRIM = { tab: 'epic' };
+const GRIM_TABS = [['epic', 'Épopée'], ['quests', 'Quêtes'], ['beasts', 'Bestiaire'], ['ach', 'Hauts faits'], ['skills', 'Aptitudes'], ['inv', 'Inventaire']];
+function renderGrim() {
+  const p = $('#grim');
+  p.innerHTML = `<button class="x" aria-label="Fermer">×</button><nav class="gtabs">${GRIM_TABS.map(([k, n]) => `<button data-t="${k}" class="${GRIM.tab === k ? 'on' : ''}">${n}</button>`).join('')}</nav><div class="gpage"></div>`;
+  p.querySelector('.x').onclick = closePanels;
+  p.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { sfx('click', .6); if (b.dataset.t === 'inv') return togglePanel('inv'); GRIM.tab = b.dataset.t; renderGrim(); });
+  const pg = p.querySelector('.gpage');
+  pg.innerHTML = ({ epic: grimEpic, quests: grimQuests, beasts: grimBeasts, ach: grimAch, skills: grimSkills })[GRIM.tab]();
+  if (GRIM.tab === 'beasts') pg.querySelectorAll('canvas[data-k]').forEach(cvs => { const k = cvs.dataset.k, F = FOES[k], g = cvs.getContext('2d'); g.imageSmoothingEnabled = false; const known = cvs.dataset.m === '1'; drawChar(g, F.sprite, 'idle', .3, 48, 94, 1, F.boss ? 1.55 : 2.1, known ? (F.tint ? { tint: F.tint, tintA: .35 } : {}) : { flash: 1, flashCol: '#2a2016' }); });
+  if (GRIM.tab === 'ach') pg.querySelectorAll('[data-title]').forEach(b => b.onclick = () => { S.title = b.dataset.title || null; sfx('click'); save(); updHud(); renderGrim(); });
+  if (GRIM.tab === 'skills') { const b = pg.querySelector('#gSheet'); if (b) b.onclick = () => togglePanel('sheet'); }
 }
-function townQuestState() {
-  const r = {};
-  r.ysolde = S.q.main === 0 ? '<b style="color:var(--gold2)">! Elle vous attend</b>' : S.q.main === 1 ? `La malédiction (niveau ${S.lvl} / 10)` : S.q.main === 2 ? 'La tour vous attend' : 'Le Val est libre';
-  r.tobin = 'Acheter et vendre' + (S.q.tobin == null ? ' · <b style="color:var(--gold2)">! quête</b>' : S.q.tobin >= QUESTS.tobin.goal && !S.q.tobin_done ? ' · <b style="color:var(--gold2)">? quête terminée</b>' : '');
-  r.bors = 'Fioles et contrats' + (S.q.bors == null ? ' · <b style="color:var(--gold2)">! quête</b>' : S.q.bors >= QUESTS.bors.goal && !S.q.bors_done ? ' · <b style="color:var(--gold2)">? quête terminée</b>' : '') + (S.q.guardians != null && S.q.guardians >= 3 && !S.q.guardians_done ? ' · <b style="color:var(--gold2)">? gardiens</b>' : '');
-  return r;
+function grimEpic() {
+  const c = CLASSES[S.cls], ch = chapter();
+  let h = `<h2>L'épopée de ${esc(S.name)}</h2><div class="gsub">${S.title ? esc(S.title) + ' · ' : ''}${c.name} de niveau ${S.lvl} · ${S.chron.length} page${S.chron.length > 1 ? 's' : ''}</div>`;
+  for (let i = 0; i <= ch; i++) {
+    const es = S.chron.filter(e => e.c === i);
+    h += `<h3 class="chap">Chapitre ${CHAPTERS[i]}</h3>`;
+    if (!es.length) { h += '<p class="gempty">Ces pages restent à écrire.</p>'; continue; }
+    h += es.map((e, k) => `<p class="ep ${e.k}${k === 0 ? ' first' : ''}">${esc(e.t)}</p>`).join('');
+  }
+  if (ch < CHAPTERS.length - 1) h += `<h3 class="chap dim">Chapitre ${CHAPTERS[ch + 1]}</h3><p class="gempty">…</p>`;
+  return h;
 }
-function townAction(a, inn) {
-  sfx('click');
-  if (a === 'leave') { closeTown(); return; }
-  if (a === 'inn') {
-    if (S.gold < inn) return toast('Pas assez d\'or.');
-    S.gold -= inn; S.hp = P.hpMax; S.flasks = P.flaskMax; S.dead = {}; sfx('bless'); save(); updHud();
-    toast('Vous dormez au coin du feu. PV et fioles restaurés, partie sauvegardée.', true); return;
+function grimQuests() {
+  const ids = Object.keys(S.qs).filter(id => QUESTS[id]);
+  const open = ids.filter(id => ['active', 'ready'].includes(S.qs[id].st)).sort((a, b) => (QUESTS[b].main ? 1 : 0) - (QUESTS[a].main ? 1 : 0));
+  const done = ids.filter(id => S.qs[id].st === 'done');
+  let h = `<h2>Quêtes</h2><div class="gsub">${open.length} en cours · ${done.length} accomplie${done.length > 1 ? 's' : ''}</div>`;
+  if (!open.length) h += `<p class="gempty">Aucune quête en cours. ${S.qs.main1 ? '' : 'Ysolde vous attend sur la place de Brumeval.'}</p>`;
+  for (const id of open) {
+    const Q = QUESTS[id], s = S.qs[id], N = NPCS[Q.turnIn || Q.giver];
+    h += `<div class="gq ${Q.main ? 'main' : ''}"><div class="gqp" style="background-image:url(${portraitUrl(NPCS[Q.giver].por)})"></div><div><div class="gqc">${esc(Q.chain)}</div><b>${esc(Q.name)}</b>
+      ${Q.obj.map((o, i) => { const ok = s.p[i] >= qNeed(o); return `<div class="gqo ${ok ? 'ok' : ''}">${ok ? '✓' : '•'} ${esc(o.txt)}${qNeed(o) > 1 ? ` : ${Math.min(s.p[i], qNeed(o))} / ${qNeed(o)}` : ''}</div>`; }).join('')}
+      ${s.st === 'ready' ? `<div class="gqr">Retournez voir ${esc(N.name)} à Brumeval.</div>` : ''}</div></div>`;
   }
-  if (a === 'tobin') {
-    if (S.q.tobin == null) return talk('Tobin, marchand', "Les brigands de Varek pillent mes charrettes sur la route de l'est. Si vous en abattez six, je vous paierai bien. Et revenez me voir : j'achète tout ce que vous rapportez.", [['J\'accepte.', () => { S.q.tobin = 0; sfx('accept'); updHud(); openTown(); }], ['Montre-moi tes marchandises.', () => togglePanel('shop')]]);
-    if (S.q.tobin >= QUESTS.tobin.goal && !S.q.tobin_done) return reward('tobin', 'Tobin, marchand', 'Six brigands de moins ! La route respire. Voici votre dû, et une pièce de ma réserve.');
-    return togglePanel('shop');
-  }
-  if (a === 'bors') {
-    if (S.q.guardians != null && S.q.guardians >= 3 && !S.q.guardians_done) return reward('guardians', 'Bors, forgeron', "Varek, le Champion d'os, la Mère des goules… Tous tombés. Vous êtes prêt pour la tour. Prenez ceci, c'est mon meilleur ouvrage.");
-    if (S.q.bors == null) return talk('Bors, forgeron', "Les morts sortent du bois et du marais chaque nuit. Abattez-en dix. En échange, je peux renforcer vos fioles : une fiole de plus, ça sauve des vies.", [['Marché conclu.', () => { S.q.bors = 0; sfx('accept'); updHud(); openTown(); }], ['Plus tard.', openTown]]);
-    if (S.q.bors >= QUESTS.bors.goal && !S.q.bors_done) return reward('bors', 'Bors, forgeron', "Dix morts rendus à la terre. Bien. Voici votre paie.");
-    const cost = 250 + (S.flaskBonus || 0) * 450, can = (S.flaskBonus || 0) < 2;
-    return talk('Bors, forgeron', can ? `Je peux souffler une fiole de plus pour vous : ${cost} or.` : 'Vous portez déjà autant de fioles que je sais en faire.', [
-      ...(can ? [[`Acheter une fiole (${cost} or)`, () => { if (S.gold < cost) { toast('Pas assez d\'or.'); return openTown(); } S.gold -= cost; S.flaskBonus = (S.flaskBonus || 0) + 1; calcStats(); S.flasks = P.flaskMax; sfx('coin'); save(); updHud(); toast('Fioles max : ' + P.flaskMax, true); openTown(); }]] : []),
-      ...(S.q.guardians == null && S.lvl >= 4 ? [['Des conseils pour la tour ?', () => { S.q.guardians = 0; for (const b of ['varek', 'champion', 'matron']) if (S.bosses[b]) S.q.guardians++; sfx('accept'); talk('Bors, forgeron', "Malkar tire sa force de trois gardiens : Varek au camp de l'est, le Champion d'os des ruines et la Mère des goules dans la crypte du marais. Abattez-les, et vous serez prêt.", [['Compris.', openTown]]); updHud(); }]] : []),
-      ['Au revoir.', openTown]]);
-  }
-  if (a === 'ysolde') {
-    if (S.q.main === 0) return talk('Ysolde, gardienne des feux', `Un voyageur, enfin… ${esc(S.name)}, c'est bien ça ? Le mage Malkar a jeté la brume sur le Val. Sa tour se dresse au nord, mais son sceau repousse quiconque n'est pas assez fort. Battez-vous, apprenez, et quand vous aurez atteint le <b>niveau 10</b>, allez briser la malédiction. Alors le Col du Nord s'ouvrira.`, [['Je lèverai la malédiction.', () => { S.q.main = 1; sfx('accept'); if (S.lvl >= 10) S.q.main = 2; updHud(); save(); openTown(); }]]);
-    if (S.q.main === 1) return talk('Ysolde, gardienne des feux', `Vous êtes de niveau ${S.lvl}. Le sceau de la tour ne cédera qu'au niveau 10. Les brigands des champs sont plus faibles que les morts du bois ; les ruines et le marais sont mortels. Reposez-vous à l'auberge quand vos fioles sont vides.`, [['Je reviendrai.', openTown]]);
-    if (S.q.main === 2) return talk('Ysolde, gardienne des feux', 'Je sens le sceau faiblir devant vous. Allez à la tour, au nord. Que les braises vous gardent.', [['En route.', openTown]]);
-    return talk('Ysolde, gardienne des feux', 'La brume se retire. Le Col du Nord est ouvert : le monde vous attend. (La suite de l\'aventure arrive bientôt.)', [['Merci, Ysolde.', openTown]]);
-  }
+  const av = Object.keys(QUESTS).filter(id => qState(id) === 'avail' && !QUESTS[id].repeat);
+  if (av.length) h += `<h3 class="chap">On cherche de l'aide à Brumeval</h3><p class="gempty">${av.map(id => `${esc(NPCS[QUESTS[id].giver].name)} : <i>${esc(QUESTS[id].name)}</i>`).join(' · ')}</p>`;
+  if (done.length) h += `<h3 class="chap">Accomplies</h3><p class="gdone">${done.map(id => esc(QUESTS[id].name)).join(' · ')}</p>`;
+  return h;
 }
-function reward(k, who, text) {
-  const Q = QUESTS[k]; S.q[k + '_done'] = 1;
-  const its = []; for (let i = 0; i < Q.reward.item; i++) { const it = genItem(S.lvl + 1, k === 'guardians' ? 3 : 2); its.push(it); addItem(it); }
-  S.gold += Q.reward.gold; gainXp(Math.round(xpNeed(S.lvl) * .3)); sfx('quest'); save(); updHud();
-  talk(who, text + `<div class="loot">${its.map(it => `<span class="r${it.rar}t">${esc(it.name)}</span>`).join(' · ')}</div><span style="color:var(--gold2)">+${Q.reward.gold} or</span>`, [['Merci.', openTown]]);
-}
-function talk(who, text, choices) {
-  const p = $('#talk'); $('#town').classList.add('hidden');
-  p.innerHTML = `<div class="who">${esc(who)}</div><div class="txt">${text}</div><div class="ch"></div>`;
-  const ch = p.querySelector('.ch');
-  choices.forEach(([lbl, fn], i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${i + 1}. ${lbl}`; b.onclick = () => { sfx('click'); p.classList.add('hidden'); UI.open = null; fn(); }; ch.appendChild(b); });
-  p.classList.remove('hidden'); UI.open = 'talk';
-}
-function closeTown() { TOWN.on = false; closePanels(); $('#town').classList.add('hidden'); music('world'); ambience('amb_forest'); WM.leaveTown = 1.2; }
-// vignette isométrique du village
-const TOWN_OBJ = [['hs_a', 2, 1, 1], ['hs_b', 9, 0, 1], ['hs_d', 2, 9, 1], ['hs_c', 10, 9, 1], ['well', 7, 7], ['stall', 6, 3], ['barrels', 5, 9], ['cart', 11, 6], ['oak', 0, 7], ['pine', 14, 3], ['oak2', 14, 9], ['torch', 5, 6], ['torch', 9, 6], ['hay', 13, 13], ['crate', 8, 11], ['sign', 4, 5], ['bush', 1, 12]];
-function townDraw() {
-  if (!TOWN.on || !TOWN.cv) return;
-  TOWN.t += 1 / 60;
-  const g = TOWN.cv.getContext('2d'); g.imageSmoothingEnabled = false;
-  const sky = g.createLinearGradient(0, 0, 0, 400); sky.addColorStop(0, '#1c2530'); sky.addColorStop(1, '#0d0f12'); g.fillStyle = sky; g.fillRect(0, 0, 640, 400);
-  const ox = 320, oy = 40, iso2 = (u, v) => ({ x: ox + (u - v) * 32, y: oy + (u + v) * 16 });
-  for (let s = 0; s < 32; s++) for (let u = 0; u < 16; u++) {
-    const v = s - u; if (v < 0 || v >= 16) continue;
-    const d = Math.hypot(u - 7.5, v - 7.5), h = hash(u, v, 5);
-    const n = d < 4.2 ? 'g_cob' + (1 + Math.floor(h * 4)) : (u === 7 || v === 7 || u === 8 || v === 8) ? 'g_dirt' + (1 + Math.floor(h * 4)) : 'g_grass' + (1 + Math.floor(h * 4));
-    const a = FTS[n], im = IMG['fts/' + n], p = iso2(u, v); if (im) g.drawImage(im, Math.round(p.x - a[0]), Math.round(p.y - a[1]));
-    if (n.startsWith('g_grass') && hash(u, v, 9) < .3) { const t = 'g_tuft' + (1 + Math.floor(hash(u, v, 3) * 6)); const im2 = IMG['fts/' + t]; if (im2) g.drawImage(im2, Math.round(p.x - FTS[t][0]), Math.round(p.y - FTS[t][1])); }
+function grimBeasts() {
+  const keys = Object.keys(BEAST);
+  const known = keys.filter(k => S.met[k] || S.kills[k]).length;
+  let h = `<h2>Bestiaire du Val</h2><div class="gsub">${known} / ${keys.length} créatures rencontrées · ${fmt(totalKills())} ennemis vaincus</div><div class="gbeasts">`;
+  for (const k of keys) {
+    const F = FOES[k], B = BEAST[k], m = !!(S.met[k] || S.kills[k]), n = S.kills[k] || 0, tip = n >= 5 || (B.boss && n);
+    h += `<div class="gb ${m ? '' : 'unk'} ${B.boss ? 'boss' : ''}"><canvas width="96" height="100" data-k="${k}" data-m="${m ? 1 : 0}"></canvas><div><b>${m ? esc(F.name) : '???'}</b>${B.boss ? '<span class="gtag">gardien</span>' : ''}
+      <div class="gk">${m ? (B.boss ? (n ? 'Vaincu' : 'Rencontré, jamais vaincu') : `${fmt(n)} abattu${n > 1 ? 's' : ''}`) : 'Jamais rencontré'}</div>
+      ${m ? `<p>${esc(B.lore)}</p>` : '<p class="gempty">Une silhouette dans la brume.</p>'}
+      ${m ? (tip ? `<p class="gtip">Point faible : ${esc(B.tip)}</p>` : `<p class="gtip dim">Point faible : ${B.boss ? 'vainquez-le pour l\'apprendre' : 'abattez-en 5 pour l\'apprendre'}.</p>`) : ''}</div></div>`;
   }
-  const list = TOWN_OBJ.map(([n, u, v, house]) => ({ n, u, v, house, d: house ? u + v + 4 : u + v + 1 }));
-  list.push({ npc: 'vil1', u: 7.5, v: 5.2, d: 12.7, row: 1 }, { npc: 'vil2', u: 11, v: 8, d: 19, row: 3 }, { npc: 'vil3', u: 5.6, v: 4, d: 9.6, row: 2 });
-  list.sort((a, b) => a.d - b.d);
-  const lamps = [];
-  for (const o of list) {
-    if (o.npc) { const p = iso2(o.u, o.v); drawChar(g, o.npc, 'idle', TOWN.t, p.x, p.y, o.row, 1); continue; }
-    const a = FTS[o.n], im = IMG['fts/' + o.n]; if (!a || !im) continue;
-    const p = o.house ? iso2(o.u, o.v) : iso2(o.u + .5, o.v + .5);
-    if (o.n === 'torch') { const pa = FTS.post, pi = IMG['fts/post']; if (pi) g.drawImage(pi, p.x - pa[0], p.y - pa[1]); const f = Math.floor(TOWN.t * 12 + o.u) % a[2]; g.drawImage(im, f * a[3], 0, a[3], im.height, p.x - a[0], p.y - a[1], a[3], im.height); lamps.push([p.x, p.y - 50]); }
-    else g.drawImage(im, Math.round(p.x - a[0]), Math.round(p.y - a[1]));
-  }
-  // lueur du soir
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#6b7aa0'; g.fillRect(0, 0, 640, 400);
-  g.globalCompositeOperation = 'lighter';
-  for (const [x, y] of lamps) { const r = g.createRadialGradient(x, y, 2, x, y, 90 + Math.sin(TOWN.t * 7 + x) * 4); r.addColorStop(0, 'rgba(255,170,80,.55)'); r.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = r; g.fillRect(x - 100, y - 100, 200, 200); }
-  g.globalCompositeOperation = 'source-over';
-  requestAnimationFrame(townDraw);
+  return h + '</div>';
 }
+function grimAch() {
+  const got = ACH.filter(A => S.ach[A.id]).length;
+  let h = `<h2>Hauts faits</h2><div class="gsub">${got} / ${ACH.length} accomplis</div>`;
+  const ts = S.titles || [];
+  h += `<div class="gtitles"><span>Titre porté :</span> <button data-title="" class="${S.title ? '' : 'on'}">aucun</button>${ts.map(t => `<button data-title="${esc(t)}" class="${S.title === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><div class="gach">`;
+  for (const A of ACH) {
+    const [v, n] = A.prog(), ok = S.ach[A.id], k = clamp(v / n, 0, 1);
+    h += `<div class="ga ${ok ? 'ok' : ''}"><div class="gai">${ok ? '★' : '☆'}</div><div><b>${esc(A.name)}</b><div class="gad">${esc(A.desc)}</div>
+      <div class="gabar"><i style="width:${k * 100}%"></i></div><div class="gar">${ok ? 'Accompli' : `${fmt(Math.min(v, n))} / ${fmt(n)}`}${A.title ? ` · titre « ${esc(A.title)} »` : ''}${A.reward ? ` · objet ${RARITY[A.reward.rar].name.toLowerCase()}` : ''}</div></div></div>`;
+  }
+  return h + '</div>';
+}
+function grimSkills() {
+  const c = CLASSES[S.cls], st = calcStats();
+  let h = `<h2>Aptitudes</h2><div class="gsub">${c.name} · ressource : ${c.resName}</div><div class="gattrs">`;
+  for (const [k, n] of ATTRS) { const m = amod(st.at[k]); h += `<div><span>${n}</span><b>${st.at[k]}</b><small>${m >= 0 ? '+' : ''}${m}</small></div>`; }
+  h += `</div><p style="text-align:center"><button class="btn small" id="gSheet">Fiche du personnage${S.pts ? ` (${S.pts} point${S.pts > 1 ? 's' : ''} à répartir)` : ''}</button></p><h3 class="chap">Techniques</h3><div class="gskills">`;
+  for (const k of [c.lmb, c.rmb, ...c.skills]) {
+    const K = SKILLS[k], lock = K.lvl > S.lvl, key = k === c.lmb ? 'Clic G' : k === c.rmb ? 'Clic D' : String(c.skills.indexOf(k) + 1);
+    h += `<div class="gs ${lock ? 'lock' : ''}"><div class="ic" style="${iconCss(k)}"></div><div><b>${esc(K.name)}</b> <span class="gtag">${key}</span>${lock ? `<span class="gtag lockt">niveau ${K.lvl}</span>` : ''}
+      <div class="gad">${K.cost ? `${K.cost} ${c.resName.toLowerCase()} · ` : ''}${K.cd ? `recharge ${K.cd} s` : 'sans recharge'}</div><p>${esc(K.desc)}</p></div></div>`;
+  }
+  return h + `</div><h3 class="chap">Commandes</h3><div class="keys">${KEYS_HTML}</div>`;
+}
+
+// ------------------------------------------------------------------ portraits peints
+const PORIMG = {};
+function porImg(n) { if (!PORIMG[n]) { const im = new Image(); im.onload = () => { if (S) drawPortrait(); }; im.src = portraitUrl(n); PORIMG[n] = im; } return PORIMG[n]; }
+const HERO_POR = [27, 23, 28, 1, 45, 48, 21, 10, 14, 22, 32, 41, 49, 6, 30, 38, 24, 17, 5, 2, 11, 31];
 
 // ------------------------------------------------------------------ marchand
 function shopStock() {
@@ -368,7 +352,7 @@ function renderShop() {
   <div><h3 style="font-size:22px">Votre sacoche <span class="hint">(clic : vendre)</span></h3>
     <div class="shopgrid">${S.bag.map((it, i) => `<div data-sell="${i}">${cellHtml(it, '', `<span class="price">${sellP(it)}</span>`)}</div>`).join('')}</div>
     <div class="invfoot"><span class="gold">${fmt(S.gold)} or</span><button class="btn small" id="sellCommon">Vendre les objets communs</button></div></div>`;
-  p.querySelector('.x').onclick = () => { closePanels(); openTown(); };
+  p.querySelector('.x').onclick = closePanels;
   p.querySelectorAll('[data-buy]').forEach(el => { const i = +el.dataset.buy, it = stock[i];
     el.onmousemove = e => tipAt(e, itemTip(it, { cmp: 1, price: `Prix : ${buyP(it)} or` })); el.onmouseleave = tipOff;
     el.onclick = () => { if (S.gold < buyP(it)) return toast('Pas assez d\'or.'); if (S.bag.length >= 32) return toast('Sacoche pleine.'); S.gold -= buyP(it); stock.splice(i, 1); S.bag.push(it); sfx('coin'); tipOff(); save(); updHud(); renderShop(); }; });

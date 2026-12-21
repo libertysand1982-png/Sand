@@ -203,7 +203,7 @@ const WP = { x: 905, y: 1165, row: 1, moving: false, t: 0 };
 function mapEnter() {
   MODE = 'map'; WP.x = S.pos.x; WP.y = S.pos.y; WM.path = [];
   $('#combatHud').classList.add('hidden'); $('#bossBar').classList.add('hidden'); $('#buffs').innerHTML = ''; $('#fightMsg').style.opacity = 0;
-  ['#hudTop', '#hudRight', '#questTrack'].forEach(s => $(s).classList.remove('hidden'));
+  ['#hudTop', '#hudRight', '#questTrack'].forEach(s => $(s).classList.remove('hidden')); $('#vilHint').classList.add('hidden'); cv.style.cursor = '';
   spawnGroups(); fogInit(); reveal(WP.x, WP.y, 250);
   music('world'); ambience('amb_forest'); updHud();
 }
@@ -229,7 +229,7 @@ function mapUpdate(dt) {
     reveal(WP.x, WP.y, 250);
   }
   S.pos.x = WP.x; S.pos.y = WP.y;
-  if (WM.goTown && Math.hypot(WP.x - PLACES[0].x, WP.y - PLACES[0].y) < 38) { WM.goTown = false; WM.path = []; save(); openTown(); return; }
+  if (WM.goTown && Math.hypot(WP.x - PLACES[0].x, WP.y - PLACES[0].y) < 38) { WM.goTown = false; WM.path = []; save(); villageEnter('brumeval'); return; }
   // braises perdues (or laissé à la mort)
   if (S.drop && Math.hypot(WP.x - S.drop.x, WP.y - S.drop.y) < 18) { S.gold += S.drop.gold; toast(`Braises retrouvées : +${S.drop.gold} or`, true); sfx('coin'); S.drop = null; save(); updHud(); }
   // lieux
@@ -261,8 +261,21 @@ function mapUpdate(dt) {
   WM.cam.x = lerp(WM.cam.x, WP.x, .1); WM.cam.y = lerp(WM.cam.y, WP.y, .1);
 }
 function onPlace(p) {
-  if (p.kind === 'town') { const end = WM.path[WM.path.length - 1]; if (end && Math.hypot(end[0] - p.x, end[1] - p.y) > 50) { zoneBanner(p.name, 'Cliquez sur le village pour y entrer'); return; } WM.path = []; S.pos = { x: WP.x, y: WP.y }; zoneBanner(p.name, 'Dernier village libre du Val'); save(); openTown(); return; }
+  if (p.kind === 'town') { const end = WM.path[WM.path.length - 1]; if (end && Math.hypot(end[0] - p.x, end[1] - p.y) > 50) { zoneBanner(p.name, 'Cliquez sur le village pour y entrer'); return; } WM.path = []; S.pos = { x: WP.x, y: WP.y }; villageEnter('brumeval'); return; }
+  // première découverte : une page du grimoire et un peu d'expérience
+  if (!S.seen[p.id]) {
+    S.seen[p.id] = 1; const xp = Math.round(xpNeed(S.lvl) * .06);
+    gainXp(xp); toast(`Lieu découvert : <b>${esc(p.name)}</b> · +${xp} XP`, true); sfx('rune', .6);
+    chron(`${S.name} découvrit ${PLACE_ART[p.id] || ''}${p.name}. ${p.desc}`, 'place', true); checkAch();
+  }
+  qVisit(p.id);
   zoneBanner(p.name, p.kind === 'lair' ? (S.bosses[p.boss] ? 'Gardien vaincu' : `Repaire de niveau ${p.lvl}`) : p.desc);
+  const qf = qFightAt(p.id);
+  if (qf) {
+    WM.path = []; const Q = QUESTS[qf.id];
+    return overlay(`<h2>${esc(Q.name)}</h2><p>${esc(qf.o.txt)}.</p><p>Des ennemis de niveau ${qf.o.lvl} rôdent ici.</p><p class="hint">Fioles : ${S.flasks} / ${P.flaskMax} · PV : ${Math.round(S.hp)} / ${P.hpMax}</p>`,
+      [['Combattre', () => startBattle({ group: { id: 'q_' + qf.id, comp: qf.o.comp, lvl: qf.o.lvl, biome: qf.o.biome, hx: p.x, hy: p.y, x: p.x, y: p.y }, quest: qf.id })], ['Plus tard', () => { }]]);
+  }
   if (p.kind === 'lair' && !S.bosses[p.boss]) {
     WM.path = [];
     if (p.need && S.lvl < p.need) return overlay(`<h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><p style="color:#ff8a7a">Le sceau vous repousse. Revenez au niveau ${p.need}.</p>`, [['Reculer', () => { }]]);
@@ -270,7 +283,11 @@ function onPlace(p) {
     overlay(`<h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p><p>Vous allez affronter <b style="color:#ffd7a0">${esc(F.name)}</b>, niveau ${p.lvl}.${S.lvl < p.lvl ? ` <span style="color:#ff8a7a">Vous n'êtes que niveau ${S.lvl}.</span>` : ''}</p><p class="hint">Fioles : ${S.flasks} / ${P.flaskMax} · PV : ${Math.round(S.hp)} / ${P.hpMax}</p>`,
       [['Affronter', () => startBattle({ lair: p })], ['Reculer', () => { }]]);
   }
-  if (p.kind === 'gate') { WM.path = []; overlay(`<h2>${esc(p.name)}</h2><p>${esc(p.desc)}</p>`, [['Faire demi-tour', () => { }]]); }
+  if (p.kind === 'gate') {
+    WM.path = [];
+    const open = p.id === 'col' && S.bosses.malkar;
+    overlay(`<h2>${esc(p.name)}</h2><p>${open ? 'La brume s\'est retirée du col. Au-delà, des terres que personne n\'a vues depuis sept ans… La suite de l\'aventure arrive bientôt.' : esc(p.desc)}</p>`, [['Faire demi-tour', () => { }]]);
+  }
 }
 
 // ------------------------------------------------------------------ dessin de la carte

@@ -152,12 +152,12 @@ function fadeOut(a) { const v0 = a.volume, t0 = performance.now(); const f = () 
 // ------------------------------------------------------------------ état et sauvegarde
 const SAVE_KEY = 'braises-brumeval-v2';
 let S = null;
-function newState(name, cls, attrs) {
+function newState(name, cls, attrs, por) {
   const c = CLASSES[cls], a = { ...attrs };
   for (const k in c.bonus) a[k] += c.bonus[k];
   const st = {
-    v: 2, name, cls, base: a, pts: 0, lvl: 1, xp: 0, gold: 40, flasks: 3, bag: [], eq: {}, pos: { x: 905, y: 1165 },
-    dead: {}, bosses: {}, q: { main: 0, tobin: null, bors: null, guardians: null }, kills: {}, fog: null, seen: {}, time: 0, deaths: 0, uid: 1,
+    v: 2, name, cls, por: por || c.por, base: a, pts: 0, lvl: 1, xp: 0, gold: 40, flasks: 3, bag: [], eq: {}, pos: { x: 905, y: 1165 },
+    dead: {}, bosses: {}, qs: {}, chron: [], ach: {}, met: {}, flags: {}, titles: [], title: null, kills: {}, fog: null, seen: {}, time: 0, deaths: 0, uid: 1,
   };
   S = st;
   // équipement de départ
@@ -201,7 +201,7 @@ function calcStats() {
     regen: (g.regen || 0), leech: (g.leech || 0) / 100,
     cdr: Math.min(.4, (g.cdr || 0) / 100), speed: 1 + (g.speed || 0) / 100,
     resgen: 1 + (g.resgen || 0) / 100 + Math.max(0, m('sag')) * .06,
-    magicRes: Math.max(0, m('sag')) * 3,
+    magicRes: Math.max(0, m('sag')) * 3 + (S.flags?.blessed ? 10 : 0),
     price: Math.max(.7, 1 - m('cha') * .04), goldFind: 1 + Math.max(0, m('cha')) * .08,
     flaskMax: 3 + (uniq.has('couronne') ? 1 : 0) + (S.flaskBonus || 0),
     reduce: uniq.has('cuirasse') ? .12 : 0,

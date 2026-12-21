@@ -21,23 +21,24 @@ addEventListener('keydown', e => {
   if (typing()) { if (e.key === 'Enter' && MODE === 'create') startNew(); return; }
   if (!KEY[e.code]) PRESS[e.code] = true; KEY[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-  if (MODE === 'map' || MODE === 'arena') {
-    if (e.code === 'Escape') { if (!$('#opts').classList.contains('hidden')) { $('#opts').querySelector('.x').click(); } else if (UI.open) { closePanels(); if (TOWN.on) openTown(); } else openOpts(); }
-    if (MODE === 'map' && !UI.over && !PAUSED) {
+  if (MODE === 'map' || MODE === 'arena' || MODE === 'village') {
+    if (e.code === 'Escape') { if (!$('#opts').classList.contains('hidden')) { $('#opts').querySelector('.x').click(); } else if (UI.open === 'dlg') dlgClose(); else if (UI.open) closePanels(); else openOpts(); }
+    if ((MODE === 'map' || MODE === 'village') && !UI.over && !PAUSED) {
       if (e.code === 'KeyC') togglePanel('sheet');
       if (e.code === 'KeyI' || e.code === 'KeyB') togglePanel('inv');
-      if (e.code === 'KeyJ') togglePanel('journal');
+      if (e.code === 'KeyJ' || e.code === 'KeyG') togglePanel('grim');
     }
-    if (UI.open === 'talk' && /^Digit[1-9]$/.test(e.code)) { const b = $('#talk').querySelectorAll('.ch .btn')[+e.code.slice(5) - 1]; if (b) b.click(); }
+    if (UI.open === 'dlg' && /^Digit[1-9]$/.test(e.code)) { const b = $('#dlg').querySelectorAll('.dopt, .pk')[+e.code.slice(5) - 1]; if (b) b.click(); }
   }
 });
 addEventListener('keyup', e => { KEY[e.code] = false; });
 addEventListener('blur', () => { for (const k in KEY) KEY[k] = false; MOUSE.l = MOUSE.r = false; });
-cv.addEventListener('mousemove', e => { MOUSE.x = e.clientX; MOUSE.y = e.clientY; if (MODE === 'map' && !UI.over && !TOWN.on) mapHover(e.clientX, e.clientY); });
+cv.addEventListener('mousemove', e => { MOUSE.x = e.clientX; MOUSE.y = e.clientY; if (MODE === 'map' && !UI.over) mapHover(e.clientX, e.clientY); if (MODE === 'village' && !UI.over) villageHover(e.clientX, e.clientY); });
 cv.addEventListener('mousedown', e => {
   ac();
   if (e.button === 0) { MOUSE.l = true; PRESSM.l = true; } if (e.button === 2) { MOUSE.r = true; PRESSM.r = true; }
-  if (MODE === 'map' && e.button === 0 && !UI.over && !TOWN.on && !PAUSED) { if (UI.open) closePanels(); mapClick(e.clientX, e.clientY); }
+  if (MODE === 'map' && e.button === 0 && !UI.over && !PAUSED) { if (UI.open) closePanels(); mapClick(e.clientX, e.clientY); }
+  if (MODE === 'village' && e.button === 0 && !UI.over && !PAUSED) { if (UI.open === 'dlg') return; if (UI.open) closePanels(); villageClick(e.clientX, e.clientY); }
 });
 addEventListener('mouseup', e => { if (e.button === 0) MOUSE.l = false; if (e.button === 2) MOUSE.r = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -47,9 +48,10 @@ cv.addEventListener('wheel', e => { if (MODE === 'map') { WM.zoomT = clamp(WM.zo
 let last = performance.now();
 function frame(now) {
   let dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (MODE === 'map' || MODE === 'arena') {
-    const frozen = PAUSED || UI.over || TOWN.on || (MODE === 'map' && UI.open);
+  if (MODE === 'map' || MODE === 'arena' || MODE === 'village') {
+    const frozen = PAUSED || UI.over || (MODE !== 'arena' && UI.open);
     if (MODE === 'map') { if (!frozen) mapUpdate(dt); mapDraw(ctx, VW, VH); }
+    else if (MODE === 'village') { if (!frozen) villageUpdate(dt); else VIL.t += dt; if (MODE === 'village') villageDraw(ctx); ctx.setTransform(RES.dpr, 0, 0, RES.dpr, 0, 0); }
     else {
       if (!PAUSED) { if (!UI.over) arenaUpdate(dt); }
       arenaDraw(ctx);
@@ -62,7 +64,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // le dessin de l'arène remet la transformation à 1 : on la corrige pour l'écran haute densité
-const _arenaDraw = arenaDraw;
+const _arenaDraw = arenaDraw, _villageDraw = villageDraw;
+villageDraw = function (g) {
+  const st = g.setTransform.bind(g);
+  g.setTransform = (a, b, c, d, e, f) => st(a * RES.dpr, b, c, d * RES.dpr, e * RES.dpr, f * RES.dpr);
+  try { _villageDraw(g); } finally { delete g.setTransform; }
+};
 arenaDraw = function (g) {
   const st = g.setTransform.bind(g);
   g.setTransform = (a, b, c, d, e, f) => st(a * RES.dpr, b, c, d * RES.dpr, e * RES.dpr, f * RES.dpr);
@@ -71,7 +78,7 @@ arenaDraw = function (g) {
 
 // ------------------------------------------------------------------ démarrage
 function startGame(fresh) {
-  calcStats();
+  qMigrate(); calcStats();
   if (S.hp == null) S.hp = P.hpMax;
   if (fresh) S.flasks = P.flaskMax;
   show('game'); MODE = 'map'; resize();
@@ -100,5 +107,5 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 // accès de débogage pour les tests
-window.__G = { get S() { return S; }, get P() { return P; }, get AR() { return AR; }, get HERO() { return HERO; }, get WM() { return WM; }, get MODE() { return MODE; }, startBattle, gainXp, genItem, mapEnter, openTown, closeTown, newState, startGame, KEY, MOUSE, PRESS, PRESSM };
+window.__G = { get S() { return S; }, get P() { return P; }, get AR() { return AR; }, get HERO() { return HERO; }, get WM() { return WM; }, get MODE() { return MODE; }, startBattle, gainXp, genItem, mapEnter, villageEnter, talkTo, qAccept, onPlace, PLACES, VIL, NPCS, QUESTS, newState, startGame, KEY, MOUSE, PRESS, PRESSM };
 boot();

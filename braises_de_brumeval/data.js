@@ -55,21 +55,21 @@ const FX = {
 // ------------------------------------------------------------------ classes
 const CLASSES = {
   warrior: {
-    name: 'Guerrier', sprite: 'warrior', main: 'for', res: 'rage', resName: 'Rage', resCol: '#c8402c', hp: 40, hpLvl: 11, speed: 4.1, armorMul: 1,
+    name: 'Guerrier', sprite: 'warrior', por: 27, main: 'for', res: 'rage', resName: 'Rage', resCol: '#c8402c', hp: 40, hpLvl: 11, speed: 4.1, armorMul: 1,
     weapon: 'sword', icon: 'w_basic', bonus: { for: 2, con: 1 }, suggest: { for: 15, dex: 13, con: 14, int: 8, sag: 12, cha: 10 },
     desc: "Acier, bouclier et colère. Le guerrier encaisse, pare au bouclier et bâtit sa Rage en frappant pour déchaîner des coups dévastateurs.",
     later: 'Archétypes à venir : Paladin, Champion',
     lmb: 'w_basic', rmb: 'w_guard', skills: ['w_brutal', 'w_whirl', 'w_charge', 'w_cry', 'w_sunder', 'w_wrath'],
   },
   mage: {
-    name: 'Mage', sprite: 'mage', main: 'int', res: 'mana', resName: 'Mana', resCol: '#3d7bff', hp: 24, hpLvl: 7, speed: 4.0, armorMul: .55,
+    name: 'Mage', sprite: 'mage', por: 23, main: 'int', res: 'mana', resName: 'Mana', resCol: '#3d7bff', hp: 24, hpLvl: 7, speed: 4.0, armorMul: .55,
     weapon: 'staff', icon: 'm_fireball', bonus: { int: 2, sag: 1 }, suggest: { for: 8, dex: 13, con: 14, int: 15, sag: 12, cha: 10 },
     desc: "Fragile, mais maître du champ de bataille : feu, givre et foudre. Le mage doit rester à distance et se téléporter loin du danger.",
     later: 'Archétypes à venir : Mage de feu, Prêtre',
     lmb: 'm_basic', rmb: 'm_blink', skills: ['m_fireball', 'm_frost', 'm_barrier', 'm_chain', 'm_meteor', 'm_storm'],
   },
   archer: {
-    name: 'Archer', sprite: 'archer', main: 'dex', res: 'focus', resName: 'Concentration', resCol: '#e0b43c', hp: 32, hpLvl: 9, speed: 4.4, armorMul: .75,
+    name: 'Archer', sprite: 'archer', por: 28, main: 'dex', res: 'focus', resName: 'Concentration', resCol: '#e0b43c', hp: 32, hpLvl: 9, speed: 4.4, armorMul: .75,
     weapon: 'bow', icon: 'a_basic', bonus: { dex: 2, sag: 1 }, suggest: { for: 10, dex: 15, con: 14, int: 8, sag: 13, cha: 12 },
     desc: "Rapide et précis. L'archer harcèle de loin, pose des pièges et bondit hors de portée. Une erreur au corps à corps se paie cher.",
     later: 'Archétypes à venir : Chasseur, Rôdeur',
@@ -237,14 +237,3 @@ const GROUPS = [
 ];
 
 // ------------------------------------------------------------------ quêtes et dialogues
-const QUESTS = {
-  main: { name: 'La malédiction du Val', steps: [
-    "Parler à Ysolde, sur la place de Brumeval.",
-    "Gagner en force : atteindre le niveau 10.",
-    'Forcer le sceau de la Tour de Malkar et vaincre le mage.',
-    'La malédiction est levée. Le Col du Nord est ouvert.',
-  ] },
-  tobin: { name: 'Marchandises volées', goal: 6, kill: ['bandit', 'brute'], text: 'Tuer des brigands ou des cogneurs', reward: { gold: 120, item: 1 } },
-  bors: { name: 'Les morts qui marchent', goal: 10, kill: ['ghoul', 'skel', 'necro'], text: 'Abattre des morts-vivants', reward: { gold: 200, item: 2 } },
-  guardians: { name: 'Les trois gardiens', goal: 3, text: 'Vaincre Varek, le Champion d\'os et la Mère des goules', reward: { gold: 500, item: 3 } },
-};
