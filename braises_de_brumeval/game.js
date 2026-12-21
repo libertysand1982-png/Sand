@@ -43,6 +43,7 @@ function fileList() {
   ['castle', 'church', 'compass', 'fence', 'flag', 'graveyard', 'houses', 'houseViking', 'rocks', 'rocksMountain', 'rocksTall', 'runis'].forEach(x => s.add('map/' + x));
   ['bg/forest', 'bg/dusk', 'bg/meadow', 'bg/night', 'bg/plains', 'bg/aurora', 'bg/rocks', 'ground/grass', 'ground/grass2', 'ground/trail', 'ground/water', 'ground/earth', 'fx/icons', 'env/chest', 'env/chest_open'].forEach(x => s.add(x));
   Object.keys(ENV).forEach(x => s.add('env/' + x));
+  Object.keys(FTS).forEach(x => s.add('fts/' + x));
   return [...s];
 }
 function loadAll(onp) {
@@ -69,7 +70,12 @@ function bbox(img, sx = 0, sy = 0, w = img.width, h = img.height) {
   } catch (e) { return { x0: 0, y0: 0, x1: w - 1, y1: h - 1, cx: w / 2, cy: h / 2, w, h }; }
 }
 function computeBoxes() {
-  for (const k in SPRITES) { const sp = SPRITES[k], img = IMG[sp.anims.idle[0]]; if (img) BOX['s:' + k] = bbox(img, 0, sp.dirs ? sp.fh * 2 : 0, sp.fw, sp.fh); }
+  for (const k in SPRITES) {
+    const sp = SPRITES[k], img = IMG[sp.anims.idle[0]]; if (!img) continue;
+    BOX['s:' + k] = bbox(img, 0, sp.dirs || sp.dir8 ? sp.fh * 2 : 0, sp.fw, sp.fh);
+    // 8 directions : ancre fixe au centre de la case, à hauteur des pieds (l'ombre peinte ne la décale pas)
+    if (sp.dir8) Object.assign(BOX['s:' + k], { cx: sp.fw / 2, y1: sp.foot - 1 });
+  }
   for (const k in ENV) { const img = IMG['env/' + k]; if (img) BOX['e:' + k] = bbox(img); }
 }
 
@@ -84,6 +90,7 @@ function drawChar(g, key, anim, t, x, y, flip, scale = 1, o = {}) {
   let src = img, sx = f * sp.fw, sy = 0;
   // planches directionnelles : la rangée remplace le miroir (0 face, 1 dos, 2 gauche, 3 droite)
   if (sp.dirs) { sy = (o.row ?? (flip ? 2 : 3)) * sp.fh; flip = false; }
+  else if (sp.dir8) { sy = (o.row ?? (flip ? 3 : 1)) * sp.fh; flip = false; }
   if (o.tint || o.flash) {
     TMP.width = sp.fw; TMP.height = sp.fh;
     tg.drawImage(img, sx, sy, sp.fw, sp.fh, 0, 0, sp.fw, sp.fh);
@@ -114,7 +121,7 @@ function drawPortrait(canvas, key) {
   if (!key) return;
   const sp = SPRITES[key], b = BOX['s:' + key], img = IMG[sp.anims.idle[0]]; if (!img || !b) return;
   const side = Math.max(22, Math.min(b.w + 6, b.h * .62));
-  const cx = b.cx, cy = b.y0 + side * .42;
+  const cx = b.cx, cy = b.y0 + side * .42 + (sp.dirs || sp.dir8 ? sp.fh * 2 : 0);
   g.drawImage(img, cx - side / 2, cy - side / 2, side, side, 0, 0, canvas.width, canvas.height);
 }
 
@@ -244,12 +251,16 @@ function genWorld() {
   // décor placé à la main
   const P = (n, x, y, o) => put(n, x, y, o);
   const F = { force: true };
-  P('house2', 39, 33, F); P('house4', 40, 38, F); P('house1', 31, 37, F); P('house3', 32, 41, F);
-  P('well', 36, 37, F); P('tent1', 34, 35, F); P('tent2', 32, 33, F);
-  P('lamp', 33, 39); P('lamp', 39, 36); P('lamp', 38, 41);
-  P('barrel', 38, 37); P('barrel', 30, 36); P('crate', 38, 33); P('crate', 43, 36); P('barrel', 43, 37);
-  P('cart', 30, 39); P('anvil', 42, 41); P('logs', 29, 38); P('barrow', 39, 42);
-  P('fruit1', 44, 33); P('flower1', 29, 41); P('fruit1', 33, 30); P('flower1', 41, 31);
+  // Brumeval, rebâti avec le Fantasy tileset : quatre maisons assemblées pièce par pièce, puits, étals, torches, moulin
+  PF('hs_a', 39, 33, 3, 2, F); PF('hs_b', 40, 38, 2, 3, F); PF('hs_c', 31, 37, 2, 2, F); PF('hs_d', 32, 41, 3, 2, F);
+  PF('well', 36, 37, 1, 1, F); PF('stall', 34, 35, 1, 1, F); PF('stall2', 32, 33, 1, 1, F);
+  PF('torch', 33, 39, 1, 1, F); PF('torch', 39, 36, 1, 1, F); PF('torch', 38, 41, 1, 1, F); PF('torch', 35, 34, 1, 1, F);
+  PF('barrels', 38, 37); PF('barrel', 30, 36); PF('crate', 38, 33); PF('crate2', 43, 36); PF('barrel2', 43, 37); PF('jars', 42, 35);
+  PF('cart', 30, 39); PF('anvil', 42, 41); PF('logs', 29, 38); PF('barrow', 39, 42); PF('bucket', 37, 38, 1, 1, F); PF('banner', 37, 35, 1, 1, F);
+  PF('hay', 29, 40); PF('hay2', 44, 39); PF('hay3', 42, 33); PF('sign', 35, 31);
+  PF('mill', 45, 36, 2, 2);
+  for (const [n, x, y] of [['oak', 44, 33], ['fern', 29, 41], ['oak2', 33, 30], ['autumn', 41, 31], ['pine', 28, 35], ['pine2', 45, 41], ['oak3', 30, 44],
+    ['bush', 44, 43], ['fern2', 43, 30], ['oak', 28, 32], ['pine', 37, 29], ['autumn', 46, 33], ['oak2', 27, 39], ['bush', 36, 45], ['weeds', 31, 35], ['weeds', 41, 43], ['rock', 46, 39]]) PF(n, x, y);
   P('mush_or', 43, 23); P('mush_or', 39, 22); P('mush_bl', 43, 27); P('mush_or', 40, 27); P('mush_bl', 38, 24); P('fruit1', 38, 20); P('flower1', 44, 19);
   P('tent3', 14, 32); P('logs', 17, 31); P('stump', 13, 34); P('barrow', 17, 35); P('crate', 13, 31); P('barrel', 14, 35);
   P('ruins1', 5, 13); P('ruins2', 15, 8); P('ruins3', 9, 5); P('ruins4', 17, 12); P('ruins5', 5, 9); P('ruins2', 11, 16); P('ruins4', 10, 19);
@@ -279,7 +290,7 @@ function genWorld() {
   P('yurt1', 68, 86, F); P('yurt2', 72, 85, F); P('yurt1', 69, 90, F); P('logs', 71, 89); P('barrel', 73, 89); P('lamp', 70, 87);
 
   // végétation : vallée (comme avant), puis une table par région
-  const reserved = [[37.5, 43, 2.5], [VILLAGE[0], VILLAGE[1], 6.5], [MEADOW[0], MEADOW[1], 6], [CAMP[0], CAMP[1], 3.5], [BRIDGE.x, BRIDGE.y, 3],
+  const reserved = [[37.5, 43, 2.5], [VILLAGE[0], VILLAGE[1], 9.5], [MEADOW[0], MEADOW[1], 6], [CAMP[0], CAMP[1], 3.5], [BRIDGE.x, BRIDGE.y, 3],
     [27.5, 22.5, 1.8], [21.5, 28.5, 1.8], [30.5, 25.5, 1.8], [22.5, 5.5, 2], [6.6, 6.6, 2.5], [14.3, 14.3, 2], [FORT[0], FORT[1], 6],
     [TOWN[0], TOWN[1], 8.5], [NOMAD[0], NOMAD[1], 4], [NEST[0], NEST[1], 4], [GORGON[0], GORGON[1], 4], [THRONE[0], THRONE[1], 4],
     ...WAYSTONES.map(w => [w.x + .5, w.y + .5, 2]), ...CHESTS.map(c => [c.x, c.y, 1.4]), ...NPCS.map(n => [n.x, n.y, 1.4]),
@@ -330,6 +341,23 @@ function put(n, tx, ty, opt = {}) {
   const o = { n, tx, ty, f, oy: opt.oy ?? d[1], block: d[2], decal: d[3], u: tx + f / 2, v: ty + f / 2 };
   o.depth = o.u + o.v;
   for (let y = ty; y < ty + f; y++) for (let x = tx; x < tx + f; x++) { OCC[I(x, y)] = 1; if (o.block) BL[I(x, y)] = 1; }
+  OBJ.push(o);
+  return true;
+}
+// pièce du Fantasy tileset sur fu × fv cases ; les maisons s'ancrent au sommet de leur première case, le reste au centre
+const inVillage = (x, y) => Math.hypot(x + .5 - VILLAGE[0], y + .5 - VILLAGE[1]) < 8.3 + (vnoise(x + 9, y + 31, 3) - .5) * 2.4;
+const FTS_SOFT = new Set(['fern', 'fern2', 'weeds']);
+function PF(n, tx, ty, fu = 1, fv = 1, opt = {}) {
+  if (!FTS[n]) return false;
+  for (let y = ty; y < ty + fv; y++) for (let x = tx; x < tx + fu; x++) {
+    if (!inb(x, y)) return false;
+    const t = T[I(x, y)];
+    if (t === 0 || t === 3 || t === 5 || t === 10 || OCC[I(x, y)]) return false;
+    if (PATHM[I(x, y)] && !opt.force) return false;
+  }
+  const o = { n, fts: true, house: n.startsWith('hs_'), tx, ty, fu, fv, block: !FTS_SOFT.has(n), u: tx + fu / 2, v: ty + fv / 2 };
+  o.depth = o.u + o.v;
+  for (let y = ty; y < ty + fv; y++) for (let x = tx; x < tx + fu; x++) { OCC[I(x, y)] = 1; if (o.block) BL[I(x, y)] = 1; }
   OBJ.push(o);
   return true;
 }
@@ -433,12 +461,21 @@ function buildChunk(cx, cy) {
     ig.fillStyle = gr; ig.fillRect(0, 0, CW, CHH);
   }
   ig.globalCompositeOperation = 'source-over';
+  // sol du Fantasy tileset autour de Brumeval : herbe touffue, place pavée, chemins de terre (bord irrégulier)
+  const ftsTile = (n, x, y) => { const a = FTS[n], im = IMG['fts/' + n]; if (!a || !im) return; const p = iso(x, y); ig.drawImage(im, Math.round(p.x - X0 - a[0]), Math.round(p.y - Y0 - a[1])); };
+  for (let s = u0 + v0; s < u0 + v0 + 2 * CH; s++) for (let x = u0; x < u0 + CH; x++) {
+    const y = s - x; if (y < v0 || y >= v0 + CH || !inVillage(x, y)) continue;
+    const t = T[I(x, y)], h = hash(x, y, 11), d = Math.hypot(x + .5 - VILLAGE[0], y + .5 - VILLAGE[1]);
+    if (t === 2 && d < 4.2) ftsTile('g_cob' + (1 + Math.floor(h * 4)), x, y);
+    else if (t === 4) ftsTile('g_dirt' + (1 + Math.floor(h * 4)), x, y);
+    else if (t === 1 || t === 6) { ftsTile('g_grass' + (1 + Math.floor(h * 4)), x, y); if (hash(x, y, 12) < .35) ftsTile('g_tuft' + (1 + Math.floor(hash(x, y, 13) * 6)), x, y); }
+  }
   // décalques au sol
   const decal = (n, u, v) => { const im = IMG['env/' + n], b = BOX['e:' + n]; if (!im || !b) return; const p = iso(u, v); ig.drawImage(im, Math.round(p.x - X0 - b.cx), Math.round(p.y - Y0 - b.cy)); };
   for (let y = ty0; y < ty0 + span; y++) for (let x = tx0; x < tx0 + span; x++) {
     if (!inb(x, y)) continue;
     const t = T[I(x, y)];
-    if ((t === 1 || t === 6) && !OCC[I(x, y)]) {
+    if ((t === 1 || t === 6) && !OCC[I(x, y)] && !inVillage(x, y)) {
       if (hash(x, y, 4) < .4) decal(['grass_a', 'grass_b', 'grass_c'][Math.floor(hash(x, y, 5) * 3)], x + hash(x, y, 6), y + hash(x, y, 7));
       if (t === 1 && hash(x, y, 8) < .05) decal(hash(x, y, 9) < .5 ? 'bush_s' : 'bush_l', x + .5, y + .5);
     }
@@ -680,9 +717,9 @@ const H = () => HEROES[S.hero];
 // ------------------------------------------------------------------ entités de la carte
 const player = { x: 37.5, y: 42.5, anim: 'idle', t: 0, flip: false, path: [], goal: null };
 const NPCS = [
-  { id: 'ysolde', sprite: 'mage', x: 35.4, y: 38.7, name: 'Ysolde', flip: true },
-  { id: 'bors', sprite: 'guard', x: 34.5, y: 32.4, name: 'Capitaine Bors', flip: false },
-  { id: 'tobin', sprite: 'merchant', x: 33.5, y: 35.4, name: 'Tobin' },
+  { id: 'ysolde', sprite: 'vil1', x: 35.4, y: 38.7, name: 'Ysolde', flip: true },
+  { id: 'bors', sprite: 'vil2', x: 34.5, y: 32.4, name: 'Capitaine Bors', flip: false },
+  { id: 'tobin', sprite: 'vil3', x: 33.5, y: 35.4, name: 'Tobin' },
   { id: 'grizzle', sprite: 'goblin', x: 15.6, y: 33.9, name: 'Grizzle', flip: true, cond: () => S.flags.grizzle !== 'killed' && !RT.enc.has('grizzle') },
   // Valbrune
   { id: 'aubrac', sprite: 'knight3', x: 56.6, y: 58.6, name: 'Sire Aubrac', flip: false },
@@ -2012,6 +2049,25 @@ function drawBar(x, y, w, v, col) {
   ctx.fillStyle = '#05070f'; ctx.fillRect(Math.round(x - w / 2 - 1), Math.round(y - 1), w + 2, 4);
   ctx.fillStyle = col; ctx.fillRect(Math.round(x - w / 2), Math.round(y), Math.max(0, Math.round(w * v)), 2);
 }
+// pièces du Fantasy tileset : une grande pièce passe devant le héros tant qu'il n'est pas sorti de son emprise par l'avant
+function boxDepth(o) {
+  const pd = player.x + player.y, front = player.x >= o.tx + o.fu || player.y >= o.ty + o.fv;
+  return front ? Math.min(o.depth, pd - .01) : Math.max(o.depth, pd + .01);
+}
+function drawFts(o, time, cx, cy, lamps) {
+  const a = FTS[o.n], im = IMG['fts/' + o.n]; if (!a || !im) return;
+  const q = o.house ? iso(o.tx, o.ty) : iso(o.tx + o.fu / 2, o.ty + o.fv / 2);
+  const x = Math.round(q.x - cx), y = Math.round(q.y - cy);
+  if (o.n === 'torch') {
+    const p = FTS.post, pi = IMG['fts/post']; if (pi) ctx.drawImage(pi, x - p[0], y - p[1]);
+    const f = Math.floor(time * 12 + o.tx * 3) % a[2];
+    ctx.drawImage(im, f * a[3], 0, a[3], im.height, x - a[0], y - a[1], a[3], im.height);
+    lamps.push([x, y - a[1] + im.height * .55]);
+  } else if (a[2] > 1) {
+    const f = Math.floor(time * 10) % a[2];
+    ctx.drawImage(im, f * a[3], 0, a[3], im.height, x - a[0], y - a[1], a[3], im.height);
+  } else ctx.drawImage(im, x - a[0], y - a[1]);
+}
 function drawMap(time) {
   const p = iso(player.x, player.y);
   const tx = p.x - VW / 2, ty = p.y - VH / 2 - 8;
@@ -2056,7 +2112,7 @@ function drawMap(time) {
   }
   // liste triée
   const L = [];
-  for (const o of OBJ) if (!o.decal && inView(o.u, o.v)) L.push({ d: o.depth, o, k: 'obj' });
+  for (const o of OBJ) if (!o.decal && inView(o.u, o.v)) L.push({ d: o.fts && (o.fu > 1 || o.fv > 1) ? boxDepth(o) : o.depth, o, k: 'obj' });
   for (const n of NPCS) if ((!n.cond || n.cond()) && inView(n.x, n.y)) L.push({ d: n.x + n.y, o: n, k: 'npc' });
   for (const f of MAPFOES) if (f.on && !f.enc && inView(f.x, f.y)) L.push({ d: f.x + f.y, o: f, k: 'foe' });
   for (const a of RT.actors) if (inView(a.x, a.y)) L.push({ d: a.x + a.y, o: a, k: 'act' });
@@ -2068,6 +2124,7 @@ function drawMap(time) {
   const lamps = [], runes = [], hkey = H().sprite, hs = scaleOf(hkey);
   for (const it of L) {
     if (it.k === 'obj') {
+      if (it.o.fts) { drawFts(it.o, time, cx, cy, lamps); continue; }
       const o = it.o, im = IMG['env/' + o.n], b = BOX['e:' + o.n]; if (!im || !b) continue;
       const q = iso(o.u, o.v);
       ctx.drawImage(im, Math.round(q.x - b.cx - cx), Math.round(q.y + o.oy - (b.y1 + 1) - cy));
@@ -2105,18 +2162,18 @@ function drawMap(time) {
     } else if (it.k === 'pl') {
       const q = iso(player.x, player.y), x = q.x - cx, y = q.y - cy;
       for (const g of RT.ghosts) { const gq = iso(g.x, g.y); drawChar(ctx, hkey, g.anim, g.t, gq.x - cx, gq.y - cy, g.flip, hs, { alpha: g.a, tint: '#8fb8ff' }); }
-      drawShadow(x, y, 7);
+      if (!SPRITES[hkey].dir8) drawShadow(x, y, 7);
       const free = player.anim === 'idle' || player.anim === 'walk';
       const rolling = PC.st === 'roll';
-      drawChar(ctx, hkey, player.anim, free ? time : player.t, x, y, !!player.flip, hs, { flash: player.flash, hold: PC.st === 'dead', alpha: rolling && !isKnight() ? .55 : 1, tint: PC.status.guard ? '#7fb8ff' : PC.status.poison ? '#b07aff' : null });
+      drawChar(ctx, hkey, player.anim, free ? time : player.t, x, y, !!player.flip, hs, { row: player.row, flash: player.flash, hold: PC.st === 'dead', alpha: rolling && !isKnight() ? .55 : 1, tint: PC.status.guard ? '#7fb8ff' : PC.status.poison ? '#b07aff' : null });
       if (PC.status.guard) { ctx.strokeStyle = `rgba(140,200,255,${.35 + Math.sin(time * 5) * .15})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y - 14), 13, 20, 0, 0, 7); ctx.stroke(); }
     } else {
       const e = it.o, q = iso(e.x, e.y);
       const key = e.sprite, sc = it.k === 'foe' ? e.scale * CS : scaleOf(key);
-      if (!SPRITES[key].dirs) drawShadow(q.x - cx, q.y - cy, Math.max(5, (BOX['s:' + key]?.w || 30) * sc * .32));
+      if (!SPRITES[key].dirs && !SPRITES[key].dir8) drawShadow(q.x - cx, q.y - cy, Math.max(5, (BOX['s:' + key]?.w || 30) * sc * .32));
       const fly = key === 'eye' || key === 'wisp' || key === 'jinn' ? -10 + Math.sin(time * 4 + e.x) * 2 : 0;
       const blink = it.k === 'foe' && e.cool > 0 && Math.floor(time * 10) % 2;
-      drawChar(ctx, key, e.anim || 'idle', time + (e.t || 0), q.x - cx, q.y - cy + fly, !!e.flip, sc, { tint: e.tint, alpha: blink ? .45 : 1, row: e.row });
+      drawChar(ctx, key, e.anim || 'idle', time + (e.t || 0), q.x - cx, q.y - cy + fly, !!e.flip, sc, { tint: e.tint, alpha: blink ? .45 : 1, row: it.k === 'npc' && SPRITES[key].dir8 ? npcRow(e) : e.row });
       if (it.k === 'foe') {
         const top = Math.round(q.y - cy - BOX['s:' + key].h * sc - 6 + fly);
         ctx.font = '8px "Pixelify Sans",sans-serif'; ctx.textAlign = 'center';
@@ -2322,12 +2379,17 @@ const popP = (text, color, big) => popAt(player.x, player.y, 40 + (RT.pops.filte
 const popA = (a, text, color, big) => popAt(a.x, a.y, a.hgt + 8 + (a.fly ? 12 : 0), text, color, big);
 const later = (t, fn) => RT.timers.push({ t, fn });
 const screenFlip = (dx, dy) => dx - dy < 0;
+// rangée d'une planche à 8 directions (0 est, puis sens horaire à l'écran) pour un déplacement (dx, dy) dans le monde
+const dirRow = (dx, dy) => ((Math.round(Math.atan2((dx + dy) * .5, dx - dy) / (Math.PI / 4)) % 8) + 8) % 8;
+// un villageois se tourne vers le héros quand il approche
+const npcRow = e => Math.hypot(player.x - e.x, player.y - e.y) < 4.5 ? dirRow(player.x - e.x, player.y - e.y) : (e.flip ? 3 : 1);
 
 // --- héros : visée, coups, sorts
 function setAim(dx, dy) {
   const l = Math.hypot(dx, dy); if (l < .01) return;
   PC.aim = { x: dx / l, y: dy / l };
   if (Math.abs(dx - dy) > .01) player.flip = screenFlip(dx, dy);
+  player.row = dirRow(dx, dy);
 }
 function nearestFoe(range, from = player) {
   let best = null, bd = range;
@@ -2975,7 +3037,7 @@ function drawSelect(dt) {
     const key = HEROES[s.k].sprite;
     if (s.next <= 0 && s.anim === 'idle') { s.anim = key === 'knight' ? pick(['atk3', 'roll', 'atk2']) : pick(['atk', key === 'fire' ? 'jet' : 'sphere']); s.t = 0; }
     if (s.anim !== 'idle' && s.t > animDur(key, s.anim) / 1000) { s.anim = 'idle'; s.t = 0; s.next = 2.5 + Math.random() * 2; }
-    drawChar(g, key, s.anim, s.t, key === 'knight' ? 84 : 70, 128, false, key === 'knight' ? 2.9 : 2);
+    drawChar(g, key, s.anim, s.t, 70, 128, false, SPRITES[key].dir8 ? 2.2 : 2, { row: 2 });
   }
 }
 async function newGame(hero) {

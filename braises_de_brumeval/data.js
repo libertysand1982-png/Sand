@@ -2,10 +2,14 @@
 // Chaque animation : [fichier, nombre d'images, images/seconde]
 
 const SPRITES = {
-  // chevalier animé (Hero Knight) : course, trois coups d'épée, roulade, garde au bouclier
-  knight: { fw: 100, fh: 55, ms: 1, anims: {
-    idle: ['hero/hk_idle', 8, 10], walk: ['hero/hk_run', 10, 14], atk: ['hero/hk_atk1', 6, 17], atk2: ['hero/hk_atk2', 6, 17], atk3: ['hero/hk_atk3', 8, 18],
-    roll: ['hero/hk_roll', 9, 20], guard: ['hero/hk_blockidle', 8, 10], block: ['hero/hk_block', 5, 16], hurt: ['hero/hk_hurt', 3, 12], dead: ['hero/hk_death', 10, 10] } },
+  // chevalier du Fantasy tileset : planches à 8 directions (rangées 0 est, 1 sud-est, 2 sud… sens horaire), foot = hauteur des pieds dans la case
+  knight: { fw: 112, fh: 112, ms: .78, dir8: true, foot: 72, anims: {
+    idle: ['fts/hero_idle', 8, 8], walk: ['fts/hero_run', 8, 14], atk: ['fts/hero_atk1', 8, 22.7], atk2: ['fts/hero_atk2', 8, 22.7], atk3: ['fts/hero_atk3', 8, 18],
+    roll: ['fts/hero_roll', 8, 17.8], guard: ['fts/hero_guard', 8, 8], block: ['fts/hero_guard', 8, 25.6], hurt: ['fts/hero_hurt', 8, 32], dead: ['fts/hero_die', 8, 8], spec: ['fts/hero_spec', 8, 14] } },
+  // villageois de Brumeval (Fantasy tileset)
+  vil1: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc1_idle', 8, 7] } },
+  vil2: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc2_idle', 8, 6] } },
+  vil3: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc3_idle', 8, 8] } },
   fire: { fw: 128, fh: 128, anims: {
     idle: ['hero/fire_idle', 7, 7], walk: ['hero/fire_walk', 6, 9], atk: ['hero/fire_atk1', 4, 10],
     cast: ['hero/fire_fireball', 8, 12], jet: ['hero/fire_flamejet', 14, 14], hurt: ['hero/fire_hurt', 3, 8], dead: ['hero/fire_dead', 6, 9] } },

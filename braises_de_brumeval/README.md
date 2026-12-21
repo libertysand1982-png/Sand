@@ -6,9 +6,22 @@ Le sorcier Malkar a volé la Flamme-Cœur. Choisis ton héros et pars la reprend
 
 ## Héros
 
-- **Aldric, chevalier** : encaisse les coups, bouclier, Rempart, Jugement.
+- **Aldric, chevalier** : encaisse les coups, bouclier, Rempart, Jugement ; sprite 8 directions du Fantasy tileset.
 - **Lyra, pyromancienne** : boule de feu, brûlure, Météore.
 - **Corvin, magicien errant** : soin, barrière, Étoile filante.
+
+## Brumeval, rebâti avec le Fantasy tileset
+
+Le village de départ teste le pack *2D Fantasy Tileset* (isométrique, 1800+ tuiles) :
+
+- quatre maisons assemblées pièce par pièce (murs de pierre ou de planches, toits rouge, bleu et de chaume, pignons, portes et fenêtres) ;
+- sol du pack sur la place : herbe touffue et pavés ; le sentier sableux d'origine reste au-delà ;
+- puits, étals, bannière, chariot, tonneaux, caisses, foin, enclume, arbres et sapins ;
+- torches à flamme animée et moulin à vent qui tourne ;
+- Aldric prend l'apparence du guerrier du pack, en 8 directions (course, trois coups d'épée avec traînée, garde, roulade, blessure, chute) ;
+- Ysolde, le capitaine Bors et Tobin sont les villageois du pack et se tournent vers le héros quand il approche.
+
+Les pièces sont découpées à l'échelle du jeu par des scripts PowerShell ; leurs ancres sont dans `fts.js`.
 
 ## Monde ouvert
 
@@ -115,4 +128,5 @@ Puis ouvre http://localhost:8000 dans ton navigateur.
 - `index.html` : interface et styles
 - `data.js` : héros, ennemis, sorts, objets, raretés, affixes, talents
 - `game.js` : moteur (monde, biomes, carte, dialogues, combat en temps réel, butin, sons)
+- `fts.js` : ancres des pièces du Fantasy tileset (`assets/fts/`)
 - `assets/` : images, sons et musiques tirés des packs de ce dépôt
