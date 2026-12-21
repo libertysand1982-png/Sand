@@ -20,9 +20,16 @@ const typing = () => document.activeElement && document.activeElement.tagName ==
 addEventListener('keydown', e => {
   if (typing()) { if (e.key === 'Enter' && MODE === 'create') startNew(); return; }
   if (!KEY[e.code]) PRESS[e.code] = true; KEY[e.code] = true;
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F5', 'F9'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Escape') {
+    if (!$('#opts').classList.contains('hidden')) { $('#opts')._close(); return; }
+    if (!$('#slots').classList.contains('hidden')) { if (SAVEUI.armed) { SAVEUI.armed = null; renderSlots(); } else closeSlots(); return; }
+    if (pauseOpen()) { if (PAUSE.confirm) { PAUSE.confirm = null; renderPause(); } else closePause(); return; }
+  }
   if (MODE === 'map' || MODE === 'arena' || MODE === 'village') {
-    if (e.code === 'Escape') { if (!$('#opts').classList.contains('hidden')) { $('#opts').querySelector('.x').click(); } else if (UI.open === 'dlg') dlgClose(); else if (UI.open) closePanels(); else openOpts(); }
+    if (e.code === 'Escape') { if (UI.open === 'dlg') dlgClose(); else if (UI.open) closePanels(); else openPause(); }
+    if (e.code === 'F5') quickSave();
+    if (e.code === 'F9') quickLoad();
     if ((MODE === 'map' || MODE === 'village') && !UI.over && !PAUSED) {
       if (e.code === 'KeyC') togglePanel('sheet');
       if (e.code === 'KeyI' || e.code === 'KeyB') togglePanel('inv');
@@ -78,15 +85,19 @@ arenaDraw = function (g) {
 
 // ------------------------------------------------------------------ démarrage
 function startGame(fresh) {
-  qMigrate(); calcStats();
+  qMigrate(); calcStats(); gameId();
   if (S.hp == null) S.hp = P.hpMax;
-  if (fresh) S.flasks = P.flaskMax;
-  show('game'); MODE = 'map'; resize();
-  mapEnter();
+  if (fresh) { S.flasks = P.flaskMax; delete S.inVil; }
+  dlgClose(); closePanels(); overlayOff(); tipOff(); PAUSED = false;
+  UI.shopStock = []; UI.shopLvl = null; WM.goTown = false; WM.leaveTown = 0;
+  show('game'); resize(); fadeIn();
+  if (!fresh && S.inVil && VILLAGE_DEF[S.inVil]) { villageEnter(S.inVil); return; }
+  MODE = 'map'; mapEnter();
   if (fresh) { save(); setTimeout(() => { zoneBanner('Le Val de Brumeval', 'Rendez-vous au village, à l\'ouest'); toast('Cliquez sur la carte pour voyager · molette pour zoomer'); }, 400); }
   else zoneBanner('Le Val de Brumeval');
 }
 async function boot() {
+  migrateLegacy();
   try { Object.assign(OPTS, JSON.parse(localStorage.getItem('brumeval-opts')) || {}); } catch (e) { }
   resize();
   await loadAll(p => { $('#bootBar').style.width = p * 100 + '%'; });
@@ -95,13 +106,16 @@ async function boot() {
   await new Promise(r => setTimeout(r, 30));
   buildWorld();
   $('#bNew').onclick = openCreate;
-  $('#bCont').onclick = () => { ac(); const s = loadSave(); if (!s) return; S = s; startGame(false); };
-  $('#bOpt').onclick = () => { ac(); openOpts(); };
+  $('#bCont').onclick = () => { ac(); sfx('click'); const l = latestSlot(); if (l) loadSlot(l.key); };
+  $('#bLoad').onclick = () => { ac(); sfx('click'); openSlots('load'); };
+  $('#bOpt').onclick = () => { ac(); sfx('click'); openOpts(); };
+  $('#bQuit').onclick = () => { ac(); sfx('click'); quitGame(); };
+  $('#bBack').onclick = () => { ac(); sfx('click'); openTitle(); music('title'); };
   $('#cBack').onclick = () => { sfx('click'); openTitle(); };
   $('#cSuggest').onclick = suggest;
   $('#cReset').onclick = () => { UI.create.at = { for: 8, dex: 8, con: 8, int: 8, sag: 8, cha: 8 }; refreshCreate(); };
   $('#cGo').onclick = startNew;
-  $('#hChar').onclick = () => togglePanel('sheet'); $('#hInv').onclick = () => togglePanel('inv'); $('#hJour').onclick = () => togglePanel('journal'); $('#hOpt').onclick = openOpts;
+  $('#hChar').onclick = () => togglePanel('sheet'); $('#hInv').onclick = () => togglePanel('inv'); $('#hJour').onclick = () => togglePanel('journal'); $('#hOpt').onclick = openPause;
   openTitle();
   document.addEventListener('pointerdown', () => { ac(); if (MODE === 'title' || !MUS.key) music('title'); }, { once: true });
   requestAnimationFrame(frame);

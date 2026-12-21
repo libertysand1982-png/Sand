@@ -201,7 +201,7 @@ function lineFree(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay), n = 
 // ------------------------------------------------------------------ mise à jour de la carte
 const WP = { x: 905, y: 1165, row: 1, moving: false, t: 0 };
 function mapEnter() {
-  MODE = 'map'; WP.x = S.pos.x; WP.y = S.pos.y; WM.path = [];
+  MODE = 'map'; delete S.inVil; WP.x = S.pos.x; WP.y = S.pos.y; WM.path = [];
   $('#combatHud').classList.add('hidden'); $('#bossBar').classList.add('hidden'); $('#buffs').innerHTML = ''; $('#fightMsg').style.opacity = 0;
   ['#hudTop', '#hudRight', '#questTrack'].forEach(s => $(s).classList.remove('hidden')); $('#vilHint').classList.add('hidden'); cv.style.cursor = '';
   spawnGroups(); fogInit(); reveal(WP.x, WP.y, 250);

@@ -150,7 +150,6 @@ function fadeIn(a, v) { const t0 = performance.now(); const f = () => { const k 
 function fadeOut(a) { const v0 = a.volume, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / 1200); a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else a.pause(); }; f(); }
 
 // ------------------------------------------------------------------ état et sauvegarde
-const SAVE_KEY = 'braises-brumeval-v2';
 let S = null;
 function newState(name, cls, attrs, por) {
   const c = CLASSES[cls], a = { ...attrs };
@@ -165,8 +164,7 @@ function newState(name, cls, attrs, por) {
   return st;
 }
 function equipNew(it) { S.eq[it.slot] = it; }
-function save() { if (!S) return; if (typeof WM !== 'undefined' && WM.seen) S.fog = fogEncode(WM.seen); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 2 ? s : null; } catch (e) { return null; } }
+// save() / loadSave() : voir saves.js (emplacements multiples)
 
 // ------------------------------------------------------------------ statistiques dérivées
 let P = null; // statistiques calculées du héros

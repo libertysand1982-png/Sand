@@ -8,7 +8,7 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
 
 ## Menu et création du personnage
 
-- Écran titre avec braises animées : Nouvelle partie, Continuer, Options.
+- Écran titre avec braises animées : Nouvelle partie, Continuer (reprend la partie la plus récente, avec le nom, le niveau et le lieu), Charger une partie, Options, Quitter.
 - **Nom choisi par le joueur** et **portrait peint** à choisir parmi 22.
 - **Trois classes** : Guerrier (Rage), Mage (Mana), Archer (Concentration). Chacune a son aperçu animé et ses huit techniques. Les archétypes (Paladin, Mage de feu, Prêtre, Chasseur…) viendront plus tard.
 - **Attributs à la D&D** : Force, Dextérité, Constitution, Intelligence, Sagesse, Charisme.
@@ -123,17 +123,31 @@ Pour jouer : ouvrir `index.html` dans un navigateur.
 - **Aptitudes** : attributs, techniques de la classe et commandes. **Inventaire** ouvre la sacoche.
 - Les anciennes sauvegardes sont reprises : le grimoire s'ouvre sur une première page et la trame reprend là où elle en était.
 
+## Sauvegardes et menu pause
+
+- **Échap** ouvre le menu pause : le jeu se fige et s'assombrit derrière. Il propose Reprendre, Sauvegarder, Charger une partie, Options, Menu principal et Quitter le jeu.
+  - Le menu rappelle le héros : portrait, classe, niveau, chapitre, lieu, temps de jeu.
+  - Menu principal et Quitter demandent une confirmation et sauvegardent avant de partir.
+  - En combat, on ne peut pas sauvegarder ; quitter ramène juste avant l'affrontement.
+- **Sauvegarde automatique** à chaque étape importante (quête, combat, village, achat…), une par héros : créer un nouveau personnage n'efface plus l'ancien.
+- **Cinq emplacements manuels**, avec confirmation avant d'écraser ou de supprimer.
+- **Sauvegarde rapide** : F5 ; **chargement rapide** : F9 (pour le héros en cours).
+- On reprend à l'endroit exact : au village si l'on y était, sinon sur la carte.
+- **Exporter / importer** une sauvegarde dans un fichier `.json`, pour la garder hors du navigateur ou la changer d'ordinateur.
+- Les anciennes sauvegardes (un seul emplacement) sont reprises automatiquement au premier lancement.
+- **Quitter le jeu** ferme l'onglet quand le navigateur le permet, sinon affiche un écran d'au revoir.
 ## Fichiers
 
 - `index.html` : interface et styles (menus, création, HUD, barre de sorts, fenêtres).
 - `data.js` : règles, classes, techniques, ennemis, objets et carte.
 - `fts.js` : ancres des pièces du Fantasy tileset, des effets et de l'atlas d'icônes.
-- `core.js` : chargement, dessin des sprites à 8 directions, sons, statistiques, génération du butin, sauvegarde.
+- `core.js` : chargement, dessin des sprites à 8 directions, sons, statistiques, génération du butin.
 - `world.js` : carte du Val (peinture, brouillard, chemins, groupes).
 - `arena.js` : combats en instance (héros, techniques, IA, télégraphes, boss).
 - `quests.js` : villageois, quêtes en chaîne, dialogues, jets d'attributs, épopée, bestiaire et hauts faits.
 - `village.js` : le village où l'on marche (bâtiments, villageois, lumières).
 - `ui.js` : écrans et fenêtres, dont le grimoire.
+- `saves.js` : emplacements de sauvegarde, menu pause, écran Charger / Sauvegarder, export et import, quitter.
 - `main.js` : boucle de jeu et commandes.
 
 ## Ressources

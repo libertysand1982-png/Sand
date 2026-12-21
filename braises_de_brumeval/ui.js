@@ -1,7 +1,7 @@
 // Interface : écran titre, création du personnage, fenêtres (inventaire, personnage, journal, village, marchand), infobulles.
 'use strict';
 const UI = { open: null, create: null, shopStock: [] };
-function show(id) { for (const s of ['boot', 'title', 'create', 'game']) $('#' + s).classList.toggle('hidden', s !== id); }
+function show(id) { for (const s of ['boot', 'title', 'create', 'game', 'bye']) $('#' + s).classList.toggle('hidden', s !== id); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function toast(msg, big) { const d = document.createElement('div'); d.className = 'toast' + (big ? ' big' : ''); d.innerHTML = msg; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3800); }
 function fmt(n) { return Math.round(n).toLocaleString('fr-FR'); }
@@ -28,7 +28,8 @@ function titleLoop() {
 function openTitle() {
   MODE = 'title';
   show('title'); $('#title').style.backgroundImage = 'url(assets/bg/dusk.png)';
-  $('#bCont').disabled = !loadSave();
+  const l = latestSlot(); $('#bCont').disabled = !l;
+  $('#bContSub').textContent = l ? `${l.meta.name} · niveau ${l.meta.lvl} · ${l.meta.where}` : '';
   requestAnimationFrame(titleLoop);
 }
 
@@ -245,7 +246,7 @@ function renderSheet() {
   p.querySelector('.x').onclick = closePanels;
   p.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { if (S.pts <= 0) return; S.base[b.dataset.k]++; S.pts--; sfx('click'); calcStats(); save(); renderSheet(); updHud(); });
 }
-const KEYS_HTML = `<div><kbd>ZQSD</kbd>/<kbd>WASD</kbd> se déplacer</div><div><kbd>Clic G</kbd> attaque de base</div><div><kbd>Clic D</kbd> technique secondaire</div><div><kbd>Espace</kbd> roulade (invulnérable)</div><div><kbd>1</kbd>…<kbd>6</kbd> techniques</div><div><kbd>R</kbd> boire une fiole</div><div><kbd>E</kbd> parler (village)</div><div><kbd>C</kbd> personnage · <kbd>I</kbd> sacoche</div><div><kbd>J</kbd> grimoire · <kbd>Échap</kbd> pause</div><div>Carte : clic pour voyager, molette pour zoomer</div>`;
+const KEYS_HTML = `<div><kbd>ZQSD</kbd>/<kbd>WASD</kbd> se déplacer</div><div><kbd>Clic G</kbd> attaque de base</div><div><kbd>Clic D</kbd> technique secondaire</div><div><kbd>Espace</kbd> roulade (invulnérable)</div><div><kbd>1</kbd>…<kbd>6</kbd> techniques</div><div><kbd>R</kbd> boire une fiole</div><div><kbd>E</kbd> parler (village)</div><div><kbd>C</kbd> personnage · <kbd>I</kbd> sacoche</div><div><kbd>J</kbd> grimoire · <kbd>Échap</kbd> menu pause</div><div><kbd>F5</kbd> sauvegarde rapide · <kbd>F9</kbd> chargement rapide</div><div>Carte : clic pour voyager, molette pour zoomer</div>`;
 const TOWN = { on: false }; // l'ancien panneau du village a laissé place au village où l'on marche
 function closeTown() { }
 
@@ -374,19 +375,24 @@ function overlay(html, buttons) {
 function overlayOff() { $('#overlay').classList.add('hidden'); UI.over = false; }
 
 // ------------------------------------------------------------------ options
-function openOpts() {
-  const p = $('#opts'); PAUSED = true;
+function openOpts(fromPause) {
+  const p = $('#opts'); PAUSED = PAUSED || !!fromPause;
+  if (fromPause) $('#pause').classList.add('hidden');
   p.innerHTML = `<button class="x" aria-label="Fermer">×</button><h2 style="font-size:28px">Options</h2>
   <label>Musique <input type="checkbox" id="oMus" ${OPTS.music ? 'checked' : ''}></label>
   <label>Sons <input type="checkbox" id="oSnd" ${OPTS.sound ? 'checked' : ''}></label>
   <label>Volume <input type="range" id="oVol" min="0" max="1" step=".05" value="${OPTS.vol}"></label>
   <div class="sep"></div><div class="keys">${KEYS_HTML}</div><div class="sep"></div>
-  <div style="display:flex;gap:8px;justify-content:space-between">${S && MODE !== 'title' ? '<button class="btn small" id="oSave">Sauvegarder et quitter</button>' : ''}<button class="btn small" id="oBack">Reprendre</button></div>`;
-  const close = () => { p.classList.add('hidden'); PAUSED = false; localStorage.setItem('brumeval-opts', JSON.stringify(OPTS)); };
+  <div style="display:flex;justify-content:flex-end"><button class="btn small" id="oBack">Retour</button></div>`;
+  const close = () => {
+    p.classList.add('hidden'); localStorage.setItem('brumeval-opts', JSON.stringify(OPTS));
+    if (fromPause && inGame()) { PAUSE.confirm = null; renderPause(); $('#pause').classList.remove('hidden'); } else PAUSED = false;
+  };
+  p._close = close;
   p.querySelector('.x').onclick = close; $('#oBack').onclick = close;
   $('#oMus').onchange = e => { OPTS.music = e.target.checked; const k = MUS.key; MUS.key = null; music(OPTS.music ? k : null); if (!OPTS.music) MUS.key = k; };
   $('#oSnd').onchange = e => { OPTS.sound = e.target.checked; if (!OPTS.sound) ambience(null); };
   $('#oVol').oninput = e => { OPTS.vol = +e.target.value; if (MUS.cur) MUS.cur.volume = .42 * OPTS.vol; if (MUS.amb) MUS.amb.volume = .25 * OPTS.vol; };
-  if ($('#oSave')) $('#oSave').onclick = () => { close(); if (MODE === 'arena') { toast('Impossible de fuir un combat.'); return; } save(); location.reload(); };
   p.classList.remove('hidden');
+  setTimeout(() => $('#oBack').focus(), 30);
 }

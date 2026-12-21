@@ -258,12 +258,55 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
 #overlay h2{font-size:40px}
 #overlay p{color:#d8c9a9}
 .loot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
-#toasts{position:absolute;left:50%;top:110px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:25;pointer-events:none}
+#toasts{position:fixed;left:50%;top:110px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:60;pointer-events:none}
 .toast{background:#0b0907e6;border:1px solid var(--edge2);padding:6px 16px;font-size:15px;animation:tin .3s ease-out,tout .5s ease-in 3.2s forwards}
 .toast.big{font-family:var(--serif);font-size:24px;color:var(--gold2);padding:10px 24px;border-color:var(--gold)}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
 @keyframes tout{to{opacity:0}}
 #opts{left:50%;top:50%;transform:translate(-50%,-50%);width:420px;z-index:40}
+#pause,#slots,#opts{position:fixed}
+body.dim #game>*:not(#toasts){filter:brightness(.5) saturate(.6);transition:filter .25s}
+#pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94vw);z-index:40;padding:22px 26px 16px;text-align:center}
+#pause .pk-k{font-family:var(--serif);letter-spacing:7px;text-transform:uppercase;color:var(--gold2);font-size:26px;margin-bottom:12px}
+#pause h2{font-size:28px;margin:4px 0 8px}
+#pause .pmsg{color:#d8c9a9;margin:0 0 16px}
+.phero{display:flex;gap:12px;align-items:center;text-align:left;background:#0e0b09aa;border:1px solid var(--edge);padding:8px 10px;margin-bottom:16px}
+.pbtns{display:flex;gap:10px;justify-content:center}
+.pbtns.col{flex-direction:column;align-items:stretch;gap:8px}
+.pbtns.col .btn{font-size:20px;padding:8px 20px}
+#pause .pfoot{margin-top:14px;font-size:12.5px;line-height:1.5}
+#pause kbd,#slots kbd{border:1px solid var(--edge);background:#2a2119;padding:0 4px;font:600 11px var(--text);color:var(--gold2)}
+#slots{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,96vw);max-height:90vh;overflow-y:auto;overflow-x:hidden;z-index:41;padding:18px 22px 14px}
+#slots h2{font-size:28px;margin:0 0 8px}
+.sgrp{font-family:var(--serif);color:var(--gold);letter-spacing:2px;text-transform:uppercase;font-size:14px;margin:12px 0 6px;border-bottom:1px solid var(--edge);padding-bottom:3px}
+.srow{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:6px 8px;margin:5px 0;background:linear-gradient(180deg,#221a14,#16110d);border:1px solid var(--edge)}
+.srow:hover{border-color:var(--edge2)}
+.srow.empty{grid-template-columns:62px 1fr;opacity:.7}
+.srow.empty.can{cursor:pointer;opacity:.9}
+.srow.empty.can:hover,.srow.empty.can:focus-visible{opacity:1;border-color:var(--gold);outline:none}
+.slab{font-family:var(--serif);color:var(--dim);font-size:14px;text-align:center}
+.sempty{color:var(--dim);font-style:italic}
+.scard{display:flex;gap:12px;align-items:center;cursor:pointer;min-width:0}
+.spor{width:52px;height:52px;flex:none;background:#000 center/cover;border:1px solid var(--edge2);position:relative;box-shadow:0 0 0 1px #000}
+.spor span{position:absolute;right:-6px;bottom:-6px;background:#1b1612;border:1px solid var(--gold);color:var(--gold2);font:700 12px var(--text);min-width:20px;text-align:center;border-radius:10px;padding:0 4px}
+.sinf{min-width:0}
+.snm{font-family:var(--serif);font-size:19px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl{font-family:"IM Fell English",serif;font-style:italic;font-size:15px;color:var(--gold)}
+.ssub{font-size:13.5px;color:#d8c9a9}.ssub.dim{color:var(--dim)}
+.sacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.sask{color:var(--gold2);font-size:14px}
+.ico{width:30px;height:30px;background:#1a140f;border:1px solid var(--edge);color:var(--dim);font-size:15px;line-height:1}
+.ico:hover,.ico:focus-visible{color:var(--gold2);border-color:var(--edge2)}
+.sfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:14px}
+.sfoot .hint{flex:1;text-align:center;font-size:12.5px}
+#title .menu .btn small{display:block;font-family:var(--text);font-size:13px;color:var(--dim);letter-spacing:0;margin-top:2px}
+#title .menu .btn small:empty{display:none}
+#bye{background:#000 url(assets/bg/dusk.png) center/cover}
+#bye::before{content:"";position:absolute;inset:0;background:#000b}
+#bye .inner{position:relative;text-align:center;padding:30px 44px;max-width:560px}
+#bye .kicker{font-family:var(--serif);letter-spacing:6px;color:var(--dim);font-size:14px;text-transform:uppercase}
+#bye h2{font-size:40px;margin:6px 0 10px}
+#bye p{color:#d8c9a9;margin:0 0 20px;line-height:1.5}
 #opts label{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
 .keys{font-size:14px;color:#d8c9a9;columns:2;margin-top:10px}
 .keys kbd{display:inline-block;min-width:22px;text-align:center;border:1px solid var(--edge);background:#2a2119;padding:0 5px;margin-right:4px;font:600 12px var(--text);color:var(--gold2)}
@@ -281,8 +324,10 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
     <div class="sub">« Quand la brume se lève, les morts se lèvent avec elle. »</div>
     <div class="menu">
       <button class="btn" id="bNew">Nouvelle partie</button>
-      <button class="btn" id="bCont">Continuer</button>
+      <button class="btn" id="bCont">Continuer<small id="bContSub"></small></button>
+      <button class="btn" id="bLoad">Charger une partie</button>
       <button class="btn" id="bOpt">Options</button>
+      <button class="btn" id="bQuit">Quitter</button>
     </div>
   </div>
   <div class="foot">Décors et personnages : Fantasy Tileset 2D isométrique · Icônes : CraftPix · Musique : Fantasy RPG Music Pack</div>
@@ -344,7 +389,6 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
     </div>
     <div class="hotbar" id="hotbar"></div>
   </div>
-  <div id="toasts"></div>
 
   <div id="inv" class="panel frame hidden"></div>
   <div id="sheet" class="panel frame hidden"></div>
@@ -356,7 +400,16 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
   <div id="talk" class="panel frame hidden"></div>
   <div id="overlay" class="hidden"><div class="box frame" id="overBox"></div></div>
 </div>
+<div id="pause" class="panel frame hidden" role="dialog" aria-label="Menu pause"></div>
+<div id="slots" class="panel frame hidden" role="dialog" aria-label="Sauvegardes"></div>
 <div id="opts" class="panel frame hidden"></div>
+<div id="bye" class="screen hidden"><div class="inner frame">
+  <div class="kicker">Les Braises de Brumeval</div>
+  <h2>À bientôt, aventurier</h2>
+  <p>Votre progression est sauvegardée dans ce navigateur.<br>Vous pouvez fermer cet onglet en toute sécurité.</p>
+  <button class="btn" id="bBack">Revenir au menu</button>
+</div></div>
+<div id="toasts"></div>
 <div id="tip" class="frame hidden"></div>
 
 <script src="data.js"></script>
@@ -367,6 +420,7 @@ h2,h3{font-family:var(--serif);font-weight:400;color:var(--gold);margin:0}
 <script src="quests.js"></script>
 <script src="village.js"></script>
 <script src="ui.js"></script>
+<script src="saves.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

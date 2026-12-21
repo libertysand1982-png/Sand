@@ -87,7 +87,7 @@ function buildVillage(id) {
 function villageEnter(id) {
   if (VIL.id !== id || !VIL.ground) buildVillage(id);
   closePanels(); overlayOff(); tipOff();
-  MODE = 'village'; VIL.t = 0; VIL.target = null; VIL.goTalk = null; VIL.barks = []; VIL.parts = [];
+  MODE = 'village'; S.inVil = id; VIL.t = 0; VIL.target = null; VIL.goTalk = null; VIL.barks = []; VIL.parts = [];
   const D = VIL.def;
   VIL.H = { x: D.start[0], y: D.start[1], fx: -.7, fy: -.7, moving: false, t: 0, stuck: 0 };
   VIL.cam.x = isoX(VIL.H.x, VIL.H.y); VIL.cam.y = isoY(VIL.H.x, VIL.H.y) - 30;
@@ -101,7 +101,7 @@ function villageEnter(id) {
 }
 function villageExit() {
   dlgClose(); $('#vilHint').classList.add('hidden');
-  S.pos = { x: PLACES[0].x + 70, y: PLACES[0].y + 70 };
+  S.pos = { x: PLACES[0].x + 70, y: PLACES[0].y + 70 }; delete S.inVil;
   mapEnter(); WM.leaveTown = 2; save();
 }
 function refreshNpcs() {
