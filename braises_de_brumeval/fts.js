@@ -59,3 +59,25 @@ const FTS = {
   mill: [103, 149, 17, 141]
 };
 FTS.post = [45, 45, 1]; FTS.firepit = [17, 14, 1];
+
+// pièces ajoutées pour la carte et les arènes, effets du pack : [ancreX, ancreY, images, largeur d'une image]
+FTS.tower = [71, 242, 1];
+FTS.ruin = [64, 65, 1];
+FTS.deadtree = [40, 81, 1];
+FTS.deadtree2 = [40, 79, 1];
+FTS.tent = [37, 50, 1];
+FTS.bigrock = [29, 42, 1];
+FTS.statue2 = [27, 64, 1];
+FTS.pillar = [18, 48, 1];
+const FX2 = {
+  fx_aoe: [74, 64, 15, 148],
+  fx_bolt: [63, 31, 15, 76],
+  fx_rune: [43, 16, 15, 84],
+  fx_pillar: [42, 49, 15, 82],
+  fx_sparks: [44, 50, 12, 89],
+  fx_smoke: [34, 43, 15, 64],
+  fx_level: [42, 50, 15, 81],
+  fx_dash: [88, 19, 15, 163],
+  fx_cone: [73, 37, 15, 120]
+};
+const ICON = {e1:0,e2:1,e3:2,e4:3,e5:4,e6:5,e7:6,e8:7,e9:8,e10:9,e11:10,e12:11,e13:12,e14:13,e15:14,e16:15,e17:16,e18:17,e19:18,e20:19,e21:20,e22:21,e23:22,e24:23,e25:24,e26:25,e27:26,e28:27,e29:28,e30:29,e31:30,e32:31,e33:32,e34:33,e35:34,e36:35,e37:36,e38:37,e39:38,e40:39,e41:40,e42:41,e43:42,e44:43,e45:44,e46:45,e47:46,e48:47,e49:48,e50:49,e51:50,e52:51,e53:52,e54:53,e55:54,e56:55,e57:56,e58:57,e59:58,e60:59,e61:60,e62:61,e63:62,e64:63,e65:64,e66:65,e67:66,e68:67,e69:68,e70:69,e71:70,e72:71,e73:72,e74:73,e75:74,e76:75,e77:76,e78:77,e79:78,e80:79,e81:80,e82:81,e83:82,e84:83,e85:84,e86:85,e87:86,e88:87,e89:88,e90:89,e91:90,e92:91,e93:92,e94:93,e95:94,e96:95,e97:96,e98:97,e99:98,e100:99,e101:100,e102:101,e103:102,e104:103,e105:104,e106:105,e107:106,e108:107,e109:108,e110:109,e111:110,e112:111,e113:112,e114:113,e115:114,roll:115,potion:116,mana_pot:117,stam_pot:118,gold:119,chest:120,key:121,scroll:122,gem:123,w_basic:124,w_guard:125,w_brutal:126,w_whirl:127,w_charge:128,w_cry:129,w_sunder:130,w_wrath:131,m_basic:132,m_blink:133,m_fireball:134,m_frost:135,m_barrier:136,m_chain:137,m_meteor:138,m_storm:139,a_basic:140,a_aimed:141,a_volley:142,a_poison:143,a_leap:144,a_trap:145,a_mark:146,a_rain:147};

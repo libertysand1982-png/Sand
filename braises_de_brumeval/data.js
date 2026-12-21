@@ -1,61 +1,43 @@
-// Données du jeu : sprites, classes, monstres, groupes de rencontre.
-// Chaque animation : [fichier, nombre d'images, images/seconde]
+// Les Braises de Brumeval : données du jeu (règles, classes, sorts, ennemis, objets, carte du Val).
+// Une animation : [fichier, nombre d'images, images par seconde].
 
-const SPRITES = {
-  // chevalier du Fantasy tileset : planches à 8 directions (rangées 0 est, 1 sud-est, 2 sud… sens horaire), foot = hauteur des pieds dans la case
-  knight: { fw: 112, fh: 112, ms: .78, dir8: true, foot: 72, anims: {
-    idle: ['fts/hero_idle', 8, 8], walk: ['fts/hero_run', 8, 14], atk: ['fts/hero_atk1', 8, 22.7], atk2: ['fts/hero_atk2', 8, 22.7], atk3: ['fts/hero_atk3', 8, 18],
-    roll: ['fts/hero_roll', 8, 17.8], guard: ['fts/hero_guard', 8, 8], block: ['fts/hero_guard', 8, 25.6], hurt: ['fts/hero_hurt', 8, 32], dead: ['fts/hero_die', 8, 8], spec: ['fts/hero_spec', 8, 14] } },
-  // villageois de Brumeval (Fantasy tileset)
-  vil1: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc1_idle', 8, 7] } },
-  vil2: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc2_idle', 8, 6] } },
-  vil3: { fw: 80, fh: 80, ms: .78, dir8: true, foot: 56, anims: { idle: ['fts/npc3_idle', 8, 8] } },
-  fire: { fw: 128, fh: 128, anims: {
-    idle: ['hero/fire_idle', 7, 7], walk: ['hero/fire_walk', 6, 9], atk: ['hero/fire_atk1', 4, 10],
-    cast: ['hero/fire_fireball', 8, 12], jet: ['hero/fire_flamejet', 14, 14], hurt: ['hero/fire_hurt', 3, 8], dead: ['hero/fire_dead', 6, 9] } },
-  wand: { fw: 128, fh: 128, anims: {
-    idle: ['hero/wand_idle', 8, 7], walk: ['hero/wand_walk', 7, 10], atk: ['hero/wand_atk1', 7, 12],
-    cast: ['hero/wand_arrow', 6, 11], sphere: ['hero/wand_sphere', 16, 16], hurt: ['hero/wand_hurt', 4, 8], dead: ['hero/wand_dead', 4, 7] } },
-  mage: { fw: 128, fh: 128, anims: { idle: ['npc/mage_idle', 7, 6] } },
-  guard: { fw: 128, fh: 128, anims: { idle: ['npc/guard_idle', 4, 5] } },
-  merchant: { fw: 192, fh: 128, anims: { idle: ['npc/main_idle', 10, 8] } },
-  goblin: { fw: 150, fh: 150, anims: {
-    idle: ['foe/goblin_idle', 4, 6], walk: ['foe/goblin_move', 8, 12], atk: ['foe/goblin_atk', 8, 14], hurt: ['foe/goblin_hit', 4, 10], dead: ['foe/goblin_dead', 4, 8] } },
-  mush: { fw: 150, fh: 150, anims: {
-    idle: ['foe/mush_idle', 4, 6], walk: ['foe/mush_move', 8, 11], atk: ['foe/mush_atk', 8, 14], hurt: ['foe/mush_hit', 4, 10], dead: ['foe/mush_dead', 4, 8] } },
-  skel: { fw: 150, fh: 150, anims: {
-    idle: ['foe/skel_idle', 4, 6], walk: ['foe/skel_move', 4, 7], atk: ['foe/skel_atk', 8, 13], hurt: ['foe/skel_hit', 4, 10], dead: ['foe/skel_dead', 4, 8] } },
-  eye: { fw: 150, fh: 150, anims: {
-    idle: ['foe/eye_idle', 8, 12], walk: ['foe/eye_idle', 8, 14], atk: ['foe/eye_atk', 8, 14], hurt: ['foe/eye_hit', 4, 10], dead: ['foe/eye_dead', 4, 8] } },
-  wiz: { fw: 150, fh: 150, anims: {
-    idle: ['foe/wiz_idle', 8, 9], walk: ['foe/wiz_move', 8, 10], atk: ['foe/wiz_atk', 8, 12], hurt: ['foe/wiz_hit', 4, 10], dead: ['foe/wiz_dead', 5, 7] } },
-  orc: { fw: 96, fh: 96, anims: {
-    idle: ['orc/warrior_idle', 5, 7], walk: ['orc/warrior_walk', 7, 10], atk: ['orc/warrior_atk', 4, 9], atk2: ['orc/warrior_atk2', 4, 9], hurt: ['orc/warrior_hurt', 2, 7], dead: ['orc/warrior_dead', 4, 6] } },
-  berserk: { fw: 96, fh: 96, anims: {
-    idle: ['orc/berserk_idle', 5, 7], walk: ['orc/berserk_walk', 7, 10], atk: ['orc/berserk_atk', 4, 9], atk2: ['orc/berserk_atk2', 2, 5], hurt: ['orc/berserk_hurt', 2, 7], dead: ['orc/berserk_dead', 4, 6] } },
-  shaman: { fw: 96, fh: 96, anims: {
-    idle: ['orc/shaman_idle', 5, 6], walk: ['orc/shaman_walk', 7, 10], atk: ['orc/shaman_atk', 4, 9], cast: ['orc/shaman_magic2', 6, 9], heal: ['orc/shaman_magic', 8, 10], hurt: ['orc/shaman_hurt', 2, 7], dead: ['orc/shaman_dead', 5, 6] } },
-  // animaux : planches à 4 rangées (face, dos, gauche, droite)
-  boar: { fw: 32, fh: 32, dirs: true, anims: {
-    idle: ['animal/boar_idle', 4, 5], walk: ['animal/boar_walk', 6, 9], run: ['animal/boar_run', 5, 12], atk: ['animal/boar_atk', 5, 11], hurt: ['animal/boar_hit', 4, 10], dead: ['animal/boar_dead', 6, 8] } },
-  deer: { fw: 32, fh: 32, dirs: true, anims: { idle: ['animal/deer_idle', 4, 4], walk: ['animal/deer_walk', 6, 8], run: ['animal/deer_run', 6, 13] } },
-  fox: { fw: 32, fh: 32, dirs: true, anims: { idle: ['animal/fox_idle', 4, 5], walk: ['animal/fox_walk', 6, 9], run: ['animal/fox_run', 6, 14] } },
-  hare: { fw: 32, fh: 32, dirs: true, anims: { idle: ['animal/hare_idle', 4, 4], walk: ['animal/hare_walk', 5, 8], run: ['animal/hare_run', 6, 14] } },
-  knight3: { fw: 128, fh: 128, anims: { idle: ['npc/k3_idle', 4, 5] } },
-  // créatures des nouvelles terres (toutes les animations d'une créature partagent le même cadre)
-  demon: { fw: 133, fh: 123, anims: { idle: ['foe2/demon_idle', 3, 5], walk: ['foe2/demon_walk', 6, 9], atk: ['foe2/demon_atk', 4, 8], hurt: ['foe2/demon_hurt', 2, 7], dead: ['foe2/demon_dead', 6, 8] } },
-  dragon: { fw: 195, fh: 166, anims: { idle: ['foe2/dragon_idle', 3, 4], walk: ['foe2/dragon_walk', 5, 7], atk: ['foe2/dragon_atk', 4, 7], cast: ['foe2/dragon_cast', 6, 8], hurt: ['foe2/dragon_hurt', 2, 6], dead: ['foe2/dragon_dead', 5, 6] } },
-  drake: { fw: 112, fh: 71, anims: { idle: ['foe2/drake_idle', 3, 5], walk: ['foe2/drake_walk', 4, 8], atk: ['foe2/drake_atk', 3, 7], cast: ['foe2/drake_cast', 9, 12], hurt: ['foe2/drake_hurt', 2, 7], dead: ['foe2/drake_dead', 4, 7] } },
-  jinn: { fw: 197, fh: 187, anims: { idle: ['foe2/jinn_idle', 3, 5], walk: ['foe2/jinn_walk', 4, 8], atk: ['foe2/jinn_atk', 4, 8], cast: ['foe2/jinn_cast', 11, 14], hurt: ['foe2/jinn_hurt', 2, 7], dead: ['foe2/jinn_dead', 6, 8] } },
-  lizard: { fw: 143, fh: 63, anims: { idle: ['foe2/lizard_idle', 3, 5], walk: ['foe2/lizard_walk', 6, 10], atk: ['foe2/lizard_atk', 5, 10], hurt: ['foe2/lizard_hurt', 2, 7], dead: ['foe2/lizard_dead', 6, 8] } },
-  medusa: { fw: 98, fh: 76, anims: { idle: ['foe2/medusa_idle', 3, 5], walk: ['foe2/medusa_walk', 4, 7], atk: ['foe2/medusa_atk', 6, 10], cast: ['foe2/medusa_cast', 8, 10], hurt: ['foe2/medusa_hurt', 2, 7], dead: ['foe2/medusa_dead', 6, 8] } },
-  troll: { fw: 126, fh: 97, anims: { idle: ['foe2/troll_idle', 5, 6], walk: ['foe2/troll_walk', 5, 7], atk: ['foe2/troll_atk', 5, 8], hurt: ['foe2/troll_hurt', 5, 10], dead: ['foe2/troll_dead', 5, 7] } },
-  trollking: { fw: 120, fh: 95, anims: { idle: ['foe2/trollking_idle', 5, 6], walk: ['foe2/trollking_walk', 5, 7], atk: ['foe2/trollking_atk', 5, 8], hurt: ['foe2/trollking_hurt', 5, 10], dead: ['foe2/trollking_dead', 5, 7] } },
-  wisp: { fw: 71, fh: 72, anims: { idle: ['foe2/wisp_idle', 6, 9], walk: ['foe2/wisp_walk', 7, 10], atk: ['foe2/wisp_atk', 14, 18], cast: ['foe2/wisp_cast', 8, 12], hurt: ['foe2/wisp_hurt', 3, 8], dead: ['foe2/wisp_dead', 5, 8] } },
-  plant: { fw: 130, fh: 83, anims: { idle: ['foe2/plant_idle', 5, 6], walk: ['foe2/plant_walk', 9, 11], atk: ['foe2/plant_atk', 6, 10], cast: ['foe2/plant_cast', 7, 10], hurt: ['foe2/plant_hurt', 3, 8], dead: ['foe2/plant_dead', 2, 4] } },
+// ------------------------------------------------------------------ attributs (règles inspirées de D&D)
+const ATTRS = [
+  ['for', 'Force', 'Dégâts du guerrier et port des armures lourdes.'],
+  ['dex', 'Dextérité', "Dégâts de l'archer, coups critiques et endurance."],
+  ['con', 'Constitution', 'Points de vie et résistance aux étourdissements.'],
+  ['int', 'Intelligence', 'Dégâts des sorts et réserve de mana.'],
+  ['sag', 'Sagesse', 'Régénération de la ressource et résistance à la magie.'],
+  ['cha', 'Charisme', "Prix des marchands et or trouvé sur les ennemis."],
+];
+const POINT_BUY = 27, ATTR_MIN = 8, ATTR_MAX = 15;
+const POINT_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+const amod = s => Math.floor((s - 10) / 2);
+const LEVEL_CAP = 10;
+const xpNeed = l => Math.round(70 * Math.pow(l, 1.65));
+
+// ------------------------------------------------------------------ sprites (planches à 8 directions)
+const dir8 = (pre, fps = {}) => {
+  const a = {}, def = { idle: 8, run: 13, atk1: 20, atk2: 20, atk3: 18, atk5: 18, spec: 14, roll: 18, hurt: 26, die: 9 };
+  for (const k in def) a[k] = [pre + k, 8, fps[k] ?? def[k]];
+  return a;
 };
-
-// Effets : planches horizontales [fichier, largeur image, hauteur, nb, fps]
+const SPR = {
+  warrior: { fw: 112, fh: 112, foot: 72, ms: .8, anims: {
+    idle: ['fts/hero_idle', 8, 8], run: ['fts/hero_run', 8, 14], atk1: ['fts/hero_atk1', 8, 20], atk2: ['fts/hero_atk2', 8, 20], atk3: ['fts/hero_atk3', 8, 16],
+    roll: ['fts/hero_roll', 8, 18], guard: ['fts/hero_guard', 8, 8], hurt: ['fts/hero_hurt', 8, 26], die: ['fts/hero_die', 8, 9], spec: ['fts/hero_spec', 8, 14] } },
+  mage: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/mage_') },
+  archer: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/archer_') },
+  ghoul: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/ghoul_') },
+  skel: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/skel_') },
+  necro: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/necro_') },
+  bandit: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/bandit_') },
+  brute: { fw: 112, fh: 112, foot: 72, ms: .8, anims: dir8('chars/brute_') },
+  vil1: { fw: 80, fh: 80, foot: 56, ms: .8, anims: { idle: ['fts/npc1_idle', 8, 7] } },
+  vil2: { fw: 80, fh: 80, foot: 56, ms: .8, anims: { idle: ['fts/npc2_idle', 8, 6] } },
+  vil3: { fw: 80, fh: 80, foot: 56, ms: .8, anims: { idle: ['fts/npc3_idle', 8, 8] } },
+};
+// anciens effets de l'ancien jeu : [fichier, largeur, hauteur, images, images par seconde]
 const FX = {
   fireball: ['hero/fire_charge', 64, 64, 12, 18],
   arcane: ['hero/wand_charge', 64, 128, 9, 16],
@@ -64,272 +46,205 @@ const FX = {
   hearts: ['fx/m5', 72, 72, 8, 10],
   spikes: ['fx/m7', 72, 72, 8, 12],
   puff: ['fx/m9', 72, 72, 8, 16],
-  slashH: ['fx/slash_hero', 101, 96, 12, 30],
   slashF: ['fx/slash_foe', 101, 96, 12, 28],
   crit: ['fx/slash_crit', 128, 91, 10, 24],
   blockflash: ['fx/blockflash', 50, 64, 5, 22],
   dust: ['fx/dust', 25, 32, 5, 16],
 };
 
-const HEROES = {
-  knight: {
-    name: 'Aldric', title: 'Chevalier', sprite: 'knight', color: '#c9d4e8',
-    desc: "Un vétéran de la garde. Il encaisse les coups et protège mieux que quiconque.",
-    base: { hp: 125, mp: 30, atk: 15, mag: 5, def: 9 },
-    grow: { hp: 18, mp: 4, atk: 3, mag: 1, def: 2 },
-    skills: [
-      { id: 'slash', name: "Coup d'épée", cost: 0, lvl: 1, kind: 'atk', mult: 1.0, anim: 'atk', desc: 'Attaque physique.' },
-      { id: 'shield', name: 'Frappe du bouclier', cost: 5, lvl: 1, kind: 'atk', mult: 1.2, stun: .45, anim: 'atk2', desc: '45 % de chances d\'étourdir.' },
-      { id: 'rampart', name: 'Rempart', cost: 6, lvl: 1, kind: 'guard', turns: 2, anim: 'guard', desc: 'Réduit les dégâts reçus de 60 % pendant 5 s.' },
-      { id: 'whirl', name: 'Lame tournoyante', cost: 9, lvl: 3, kind: 'atk', mult: 1.0, all: true, anim: 'atk', desc: 'Frappe tous les ennemis autour de toi.' },
-      { id: 'judgment', name: 'Jugement', cost: 15, lvl: 5, kind: 'atk', mult: 2.5, anim: 'atk2', fx: 'spikes', desc: 'Un coup dévastateur.' },
-    ],
+// ------------------------------------------------------------------ classes
+const CLASSES = {
+  warrior: {
+    name: 'Guerrier', sprite: 'warrior', main: 'for', res: 'rage', resName: 'Rage', resCol: '#c8402c', hp: 40, hpLvl: 11, speed: 4.1, armorMul: 1,
+    weapon: 'sword', icon: 'w_basic', bonus: { for: 2, con: 1 }, suggest: { for: 15, dex: 13, con: 14, int: 8, sag: 12, cha: 10 },
+    desc: "Acier, bouclier et colère. Le guerrier encaisse, pare au bouclier et bâtit sa Rage en frappant pour déchaîner des coups dévastateurs.",
+    later: 'Archétypes à venir : Paladin, Champion',
+    lmb: 'w_basic', rmb: 'w_guard', skills: ['w_brutal', 'w_whirl', 'w_charge', 'w_cry', 'w_sunder', 'w_wrath'],
   },
-  fire: {
-    name: 'Lyra', title: 'Pyromancienne', sprite: 'fire', color: '#ff9a4d',
-    desc: "Apprentie de l'Ordre des Braises. Fragile, mais ses flammes ravagent les groupes.",
-    base: { hp: 82, mp: 70, atk: 7, mag: 17, def: 5 },
-    grow: { hp: 11, mp: 9, atk: 1, mag: 3, def: 1 },
-    skills: [
-      { id: 'staff', name: 'Coup de bâton', cost: 0, lvl: 1, kind: 'atk', mult: 1.0, anim: 'atk', desc: 'Attaque physique.' },
-      { id: 'fireball', name: 'Boule de feu', cost: 5, lvl: 1, kind: 'mag', mult: 1.5, burn: .4, anim: 'cast', proj: 'fireball', desc: '40 % de chances de brûler.' },
-      { id: 'flamejet', name: 'Jet de flammes', cost: 11, lvl: 1, kind: 'mag', mult: 1.0, all: true, burn: .3, anim: 'jet', desc: 'Un cône de flammes devant toi.' },
-      { id: 'combust', name: 'Combustion', cost: 8, lvl: 3, kind: 'mag', mult: 1.1, combust: true, anim: 'cast', proj: 'fireball', desc: 'Dégâts doublés sur une cible qui brûle.' },
-      { id: 'meteor', name: 'Météore', cost: 22, lvl: 5, kind: 'mag', mult: 2.1, all: true, burn: .5, anim: 'cast', meteor: true, desc: 'La Flamme s\'abat sur une zone.' },
-    ],
+  mage: {
+    name: 'Mage', sprite: 'mage', main: 'int', res: 'mana', resName: 'Mana', resCol: '#3d7bff', hp: 24, hpLvl: 7, speed: 4.0, armorMul: .55,
+    weapon: 'staff', icon: 'm_fireball', bonus: { int: 2, sag: 1 }, suggest: { for: 8, dex: 13, con: 14, int: 15, sag: 12, cha: 10 },
+    desc: "Fragile, mais maître du champ de bataille : feu, givre et foudre. Le mage doit rester à distance et se téléporter loin du danger.",
+    later: 'Archétypes à venir : Mage de feu, Prêtre',
+    lmb: 'm_basic', rmb: 'm_blink', skills: ['m_fireball', 'm_frost', 'm_barrier', 'm_chain', 'm_meteor', 'm_storm'],
   },
-  wand: {
-    name: 'Corvin', title: 'Magicien errant', sprite: 'wand', color: '#a9b8ff',
-    desc: "Un voyageur qui parle aux esprits et aux gobelins. Polyvalent : il soigne et protège.",
-    base: { hp: 98, mp: 56, atk: 10, mag: 13, def: 7 },
-    grow: { hp: 14, mp: 7, atk: 2, mag: 2, def: 2 },
-    skills: [
-      { id: 'staff', name: 'Coup de bâton', cost: 0, lvl: 1, kind: 'atk', mult: 1.0, anim: 'atk', desc: 'Attaque physique.' },
-      { id: 'arrow', name: 'Flèche arcanique', cost: 4, lvl: 1, kind: 'mag', mult: 1.3, pierce: true, anim: 'cast', proj: 'arcane', desc: 'Ignore la défense.' },
-      { id: 'heal', name: 'Soin', cost: 7, lvl: 1, kind: 'heal', anim: 'cast', desc: 'Rend des PV et purge les altérations.' },
-      { id: 'sphere', name: "Sphère d'éther", cost: 10, lvl: 1, kind: 'mag', mult: 1.8, stun: .3, anim: 'sphere', desc: '30 % de chances d\'étourdir.' },
-      { id: 'barrier', name: 'Barrière', cost: 8, lvl: 3, kind: 'guard', turns: 3, pct: .4, regen: true, anim: 'cast', desc: '-40 % de dégâts et régénération pendant 7 s.' },
-      { id: 'star', name: 'Étoile filante', cost: 18, lvl: 5, kind: 'mag', mult: 1.5, all: true, healSelf: 25, anim: 'sphere', desc: 'Frappe tous les ennemis proches et soigne.' },
-    ],
+  archer: {
+    name: 'Archer', sprite: 'archer', main: 'dex', res: 'focus', resName: 'Concentration', resCol: '#e0b43c', hp: 32, hpLvl: 9, speed: 4.4, armorMul: .75,
+    weapon: 'bow', icon: 'a_basic', bonus: { dex: 2, sag: 1 }, suggest: { for: 10, dex: 15, con: 14, int: 8, sag: 13, cha: 12 },
+    desc: "Rapide et précis. L'archer harcèle de loin, pose des pièges et bondit hors de portée. Une erreur au corps à corps se paie cher.",
+    later: 'Archétypes à venir : Chasseur, Rôdeur',
+    lmb: 'a_basic', rmb: 'a_aimed', skills: ['a_volley', 'a_poison', 'a_leap', 'a_trap', 'a_mark', 'a_rain'],
   },
 };
 
-// lv : niveau naturel du monstre ; un groupe placé plus haut sur la carte est renforcé (voir makeFoe)
-// ai : techniques tirées au hasard [nom, chance] ; once : techniques déclenchées une fois sous un seuil de PV
+// ------------------------------------------------------------------ techniques
+// lvl : niveau requis, cost : ressource, cd : recharge (s), lock : temps pendant lequel le héros ne peut rien faire d'autre
+const SKILLS = {
+  // guerrier
+  w_basic: { name: 'Taille', lvl: 1, cost: 0, cd: 0, stam: 11, desc: "Enchaînement de trois coups d'épée. Le troisième renverse les ennemis légers. +8 Rage par coup." },
+  w_guard: { name: 'Garde au bouclier', lvl: 1, cost: 0, cd: 0, desc: "Maintenir : bloque 75 % des dégâts de face, au prix d'endurance. Une garde levée juste avant l'impact (parade) annule le coup et étourdit l'attaquant." },
+  w_brutal: { name: 'Frappe brutale', lvl: 1, cost: 20, cd: 5, desc: 'Un coup lourd (240 % des dégâts) qui brise la posture et étourdit.' },
+  w_whirl: { name: 'Tourbillon', lvl: 2, cost: 30, cd: 8, desc: 'Tournoie et frappe tout autour (160 %), repousse les ennemis.' },
+  w_charge: { name: 'Charge', lvl: 4, cost: 15, cd: 10, desc: "Fonce vers la cible (jusqu'à 6 cases), insensible aux coups, et étourdit le premier ennemi touché." },
+  w_cry: { name: 'Cri de guerre', lvl: 6, cost: 0, cd: 25, desc: '+40 Rage et +25 % de dégâts pendant 8 s.' },
+  w_sunder: { name: 'Brise-armure', lvl: 8, cost: 25, cd: 12, desc: "Coup de 160 % qui brise les boucliers. La cible subit +30 % de dégâts pendant 8 s." },
+  w_wrath: { name: 'Colère du Val', lvl: 10, cost: 60, cd: 40, desc: 'Bondit et frappe le sol : 400 % en zone, étourdit 1,5 s.' },
+  // mage
+  m_basic: { name: 'Trait arcanique', lvl: 1, cost: 0, cd: 0, stam: 8, desc: 'Projectile arcanique (100 %). Rend 3 points de mana en touchant.' },
+  m_blink: { name: 'Transfert', lvl: 1, cost: 12, cd: 3, desc: "Se téléporte de 3,5 cases vers le curseur. Insensible aux coups pendant le transfert." },
+  m_fireball: { name: 'Boule de feu', lvl: 1, cost: 14, cd: 2.5, desc: 'Explose à l\'impact (220 % en zone) et enflamme les ennemis.' },
+  m_frost: { name: 'Nova de givre', lvl: 2, cost: 20, cd: 10, desc: 'Gèle les ennemis proches 2,5 s (120 %).' },
+  m_barrier: { name: 'Barrière arcanique', lvl: 4, cost: 25, cd: 18, desc: 'Absorbe des dégâts égaux à 35 % de vos PV max pendant 8 s.' },
+  m_chain: { name: "Chaîne d'éclairs", lvl: 6, cost: 22, cd: 7, desc: 'La foudre frappe la cible puis rebondit sur 4 ennemis (160 %).' },
+  m_meteor: { name: 'Pluie de météores', lvl: 8, cost: 35, cd: 16, desc: 'Après 1 s, une météore s\'écrase sur la zone visée (420 %) et l\'enflamme.' },
+  m_storm: { name: 'Tempête arcanique', lvl: 10, cost: 50, cd: 45, desc: 'Pendant 5 s, un éclair frappe un ennemi proche toutes les demi-secondes (100 % chacun).' },
+  // archer
+  a_basic: { name: 'Tir', lvl: 1, cost: 0, cd: 0, stam: 8, desc: 'Une flèche rapide (100 %). +5 de Concentration en touchant.' },
+  a_aimed: { name: 'Tir visé', lvl: 1, cost: 25, cd: 1.5, desc: "Maintenir pour bander l'arc (jusqu'à 1,2 s), relâcher : flèche perforante de 120 à 320 %." },
+  a_volley: { name: 'Volée', lvl: 1, cost: 30, cd: 6, desc: 'Cinq flèches en éventail (90 % chacune).' },
+  a_poison: { name: 'Flèche empoisonnée', lvl: 2, cost: 20, cd: 5, desc: 'Empoisonne la cible : 240 % en 6 s et ralentissement.' },
+  a_leap: { name: 'Saut arrière', lvl: 4, cost: 15, cd: 7, desc: "Bondit de 4 cases à l'opposé du curseur, insensible aux coups." },
+  a_trap: { name: 'Piège à mâchoires', lvl: 6, cost: 25, cd: 14, desc: 'Pose un piège : le premier ennemi est immobilisé 3 s (150 %).' },
+  a_mark: { name: 'Marque du chasseur', lvl: 8, cost: 20, cd: 20, desc: 'La cible subit +35 % de dégâts pendant 10 s ; chaque coup sur elle rend 10 de Concentration.' },
+  a_rain: { name: 'Pluie de flèches', lvl: 10, cost: 50, cd: 35, desc: 'Pendant 4 s, une pluie de flèches frappe et ralentit la zone visée.' },
+};
+
+// ------------------------------------------------------------------ ennemis
+// hp, dmg : multiplicateurs ; poise : résistance à l'étourdissement ; xp : multiplicateur
 const FOES = {
-  mush: { name: 'Champignon', sprite: 'mush', lv: 1, hp: 38, atk: 9, def: 2, xp: 12, gold: 6, skills: ['spores'] },
-  goblin: { name: 'Gobelin', sprite: 'goblin', lv: 2, hp: 48, atk: 11, def: 3, xp: 15, gold: 10, skills: ['steal'] },
-  eye: { name: 'Œil volant', sprite: 'eye', lv: 4, hp: 44, atk: 12, def: 2, xp: 18, gold: 8, skills: ['gaze'], fly: true },
-  boar: { name: 'Sanglier', sprite: 'boar', lv: 3, hp: 58, atk: 13, def: 4, xp: 16, gold: 3, skills: ['charge'], scale: 2.3, mapScale: 1.15 },
-  orc: { name: 'Guerrier orc', sprite: 'orc', lv: 5, hp: 82, atk: 15, def: 6, xp: 26, gold: 14, skills: ['cleave'], scale: 1.15, mapScale: 1.1 },
-  berserk: { name: 'Berserker', sprite: 'berserk', lv: 6, hp: 74, atk: 18, def: 4, xp: 28, gold: 14, skills: ['frenzy'], scale: 1.15, mapScale: 1.1 },
-  shaman: { name: 'Chamane orc', sprite: 'shaman', lv: 5, hp: 60, atk: 10, mag: 16, def: 4, xp: 26, gold: 16, skills: ['hex', 'mend'], scale: 1.15, mapScale: 1.1 },
-  gorrak: { name: 'Gorrak le Rouge', sprite: 'berserk', lv: 7, hp: 320, atk: 21, def: 8, xp: 120, gold: 90, skills: ['frenzy', 'warcry'], scale: 1.55, mapScale: 1.5, tint: '#ff5040', boss: true },
-  skel: { name: 'Squelette', sprite: 'skel', lv: 5, hp: 72, atk: 14, def: 6, xp: 22, gold: 12, skills: ['guard'] },
-  captain: { name: 'Capitaine des Os', sprite: 'skel', lv: 6, hp: 240, atk: 17, def: 8, xp: 90, gold: 60, skills: ['guard', 'bonecrush'], scale: 1.35, tint: '#8fd3ff', boss: true },
-  malkar: { name: 'Malkar', sprite: 'wiz', lv: 8, hp: 480, atk: 15, mag: 22, def: 7, xp: 0, gold: 0, skills: ['inferno', 'chains', 'ritual'], scale: 1.4, boss: true },
-  // Terres de Cendre
-  wisp: { name: 'Feu follet', sprite: 'wisp', lv: 10, hp: 120, atk: 24, mag: 30, def: 9, xp: 62, gold: 18, ai: [['bolt', .55]], burns: true, scale: 1, mapScale: .9, fly: true },
-  drake: { name: 'Dragonnet', sprite: 'drake', lv: 11, hp: 175, atk: 30, mag: 30, def: 13, xp: 74, gold: 22, ai: [['breath', .35]], scale: 1.1, mapScale: .85 },
-  demon: { name: 'Démon cornu', sprite: 'demon', lv: 12, hp: 240, atk: 35, def: 15, xp: 90, gold: 30, ai: [['cleave', .3], ['frenzy', .2]], scale: .72, mapScale: .55 },
-  jinn: { name: 'Djinn', sprite: 'jinn', lv: 12, hp: 190, atk: 24, mag: 36, def: 12, xp: 88, gold: 34, ai: [['bolt', .5], ['hex', .2]], scale: .75, mapScale: .6, arcane: true },
-  ignavar: { name: 'Ignavar, dragon ancien', sprite: 'dragon', lv: 15, hp: 1300, atk: 40, mag: 46, def: 21, xp: 600, gold: 400, ai: [['breath', .45]], once: [['warcry', .5]], scale: 1.35, mapScale: 1.05, boss: true },
-  // Marais de Morteaux
-  lizard: { name: 'Homme-lézard', sprite: 'lizard', lv: 9, hp: 150, atk: 27, def: 11, xp: 56, gold: 16, ai: [['cleave', .3]], scale: .95, mapScale: .8 },
-  plant: { name: 'Mâchefleur', sprite: 'plant', lv: 9, hp: 135, atk: 22, mag: 26, def: 10, xp: 52, gold: 12, ai: [['spores', .45]], scale: .85, mapScale: .7 },
-  naga: { name: 'Naga des marais', sprite: 'medusa', lv: 10, hp: 165, atk: 24, mag: 30, def: 11, xp: 64, gold: 22, ai: [['petrify', .3], ['bolt', .25]], arcane: true, scale: .95, mapScale: .75 },
-  morgwen: { name: 'Morgwen, reine gorgone', sprite: 'medusa', lv: 13, hp: 980, atk: 32, mag: 40, def: 16, xp: 480, gold: 320, ai: [['petrify', .35], ['bolt', .3]], once: [['ritual', .4]], arcane: true, scale: 1.4, mapScale: 1.05, tint: '#7dff9a', boss: true },
-  // Pics de Givre
-  troll: { name: 'Troll des glaces', sprite: 'troll', lv: 13, hp: 310, atk: 40, def: 18, xp: 110, gold: 30, ai: [['charge', .3]], scale: .85, mapScale: .7 },
-  revenant: { name: 'Revenant gelé', sprite: 'skel', lv: 13, hp: 230, atk: 36, def: 20, xp: 98, gold: 26, ai: [['guard', .2], ['cleave', .25]], tint: '#a8d8ff' },
-  grondar: { name: 'Grondar, roi troll', sprite: 'trollking', lv: 16, hp: 1650, atk: 48, def: 24, xp: 760, gold: 500, ai: [['charge', .35], ['frenzy', .2]], once: [['warcry', .5]], scale: 1.25, mapScale: .95, boss: true },
+  bandit: { name: 'Brigand', sprite: 'bandit', hp: 1, dmg: 1, speed: 3.7, poise: 30, xp: 1, ai: 'melee', range: 1.25, sfx: 'stab',
+    atks: [{ anim: 'atk1', wind: .42, dmg: 1, arc: 100, range: 1.4 }, { anim: 'atk2', wind: .55, dmg: 1.4, arc: 70, range: 1.8, lunge: 1.6 }] },
+  brute: { name: 'Cogneur', sprite: 'brute', scale: 1.15, hp: 1.7, dmg: 1.2, speed: 3.0, poise: 70, xp: 1.4, ai: 'melee', range: 1.35, sfx: 'armor',
+    atks: [{ anim: 'atk1', wind: .7, dmg: 1.6, arc: 120, range: 1.6, kb: 1.2 }, { anim: 'atk2', wind: .95, dmg: 2.3, arc: 150, range: 1.8, kb: 2, heavy: 1 }] },
+  ghoul: { name: 'Goule', sprite: 'ghoul', hp: .85, dmg: .9, speed: 4.4, poise: 25, xp: 1.1, ai: 'melee', range: 1.2, sfx: 'gob',
+    atks: [{ anim: 'atk1', wind: .34, dmg: .8, arc: 110, range: 1.4, combo: 1 }, { anim: 'atk2', wind: .5, dmg: 1.2, arc: 90, range: 2.2, lunge: 2.4 }] },
+  skel: { name: 'Squelette', sprite: 'skel', hp: 1.25, dmg: 1.1, speed: 3.2, poise: 50, xp: 1.3, ai: 'melee', range: 1.3, shield: .7, sfx: 'skel',
+    atks: [{ anim: 'atk1', wind: .6, dmg: 1.2, arc: 110, range: 1.5 }, { anim: 'atk3', wind: .8, dmg: 1.6, arc: 60, range: 2, lunge: 1.2 }] },
+  necro: { name: 'Nécromancien', sprite: 'necro', hp: .8, dmg: 1.1, speed: 2.6, poise: 20, xp: 1.4, ai: 'caster', range: 6, sfx: 'debuff',
+    atks: [{ anim: 'atk3', wind: .7, dmg: 1, bolt: 7 }, { anim: 'spec', wind: 1.2, dmg: 1.6, zone: 1.4 }] },
+  // gardiens et boss
+  varek: { name: 'Varek le Balafré', sprite: 'bandit', scale: 1.35, tint: '#ff5030', hp: 7, dmg: 1.3, speed: 3.3, poise: 160, xp: 8, ai: 'melee', range: 1.4, boss: 1, sfx: 'stab',
+    atks: [{ anim: 'atk1', wind: .5, dmg: .8, arc: 110, range: 1.6, combo: 2 }, { anim: 'atk2', wind: .8, dmg: 1.8, arc: 40, range: 7, charge: 1 }, { anim: 'spec', wind: 1, dmg: 0, call: 'bandit' }] },
+  champion: { name: "Champion d'os", sprite: 'skel', scale: 1.45, tint: '#c8d8ff', hp: 8.5, dmg: 1.5, speed: 2.5, poise: 220, xp: 10, ai: 'melee', range: 1.6, boss: 1, shield: .8, sfx: 'skel',
+    atks: [{ anim: 'atk1', wind: .75, dmg: 1.4, arc: 200, range: 2 }, { anim: 'spec', wind: 1.1, dmg: 2.4, zone: 2.6, self: 1 }, { anim: 'atk3', wind: .6, dmg: 1.2, arc: 60, range: 2.4, lunge: 2 }] },
+  matron: { name: 'Mère des goules', sprite: 'ghoul', scale: 1.5, tint: '#9cff7a', hp: 9, dmg: 1.4, speed: 3.9, poise: 200, xp: 12, ai: 'melee', range: 1.5, boss: 1, sfx: 'zombie',
+    atks: [{ anim: 'atk1', wind: .42, dmg: .8, arc: 120, range: 1.7, combo: 2 }, { anim: 'atk2', wind: 1, dmg: 2.2, zone: 1.9, leap: 1 }, { anim: 'spec', wind: .9, dmg: 0, call: 'ghoul' }] },
+  malkar: { name: 'Malkar, le Mage de Brume', sprite: 'necro', scale: 1.55, tint: '#7a5cff', hp: 18, dmg: 1.25, speed: 2.8, poise: 400, xp: 30, ai: 'caster', range: 6, boss: 1, final: 1, sfx: 'debuff',
+    atks: [{ anim: 'atk3', wind: .65, dmg: .75, bolt: 3 }, { anim: 'spec', wind: 1.1, dmg: 1.8, zone: 1.6, multi: 3 }, { anim: 'atk5', wind: 1.3, dmg: 2, ring: 1 }, { anim: 'atk2', wind: .8, dmg: 0, call: 'skel' }] },
 };
+// courbes : PV et dégâts d'un ennemi de niveau l (avant multiplicateurs)
+const foeHp = l => 58 * Math.pow(1.24, l - 1);
+const foeDmg = l => 12 * Math.pow(1.2, l - 1);
 
-const ITEMS = {
-  potion: { name: 'Potion', desc: 'Rend 60 PV.', price: 20 },
-  ether: { name: 'Éther', desc: 'Rend 30 PM.', price: 30 },
-  ember: { name: 'Pierre de braise', desc: 'Inflige 45 dégâts à tous les ennemis.', price: 45 },
-};
-
-// Équipement fixe (pièces de quête et étal de Tobin) : emplacement, classes autorisées (null = toutes), bonus, prix (0 = introuvable en boutique)
-const SLOTS = { weapon: 'Arme', head: 'Tête', armor: 'Torse', feet: 'Pieds', charm: 'Accessoire' };
-const EQUIP = {
-  sabre: { name: 'Sabre de garde', slot: 'weapon', cls: ['knight'], bonus: { atk: 4 }, price: 60 },
-  'storm-sword': { name: 'Lame-tempête', slot: 'weapon', cls: ['knight'], bonus: { atk: 8, mag: 2 }, price: 150 },
-  'runed-axe': { name: 'Hache runique', slot: 'weapon', cls: ['knight'], bonus: { atk: 6, def: 2 }, price: 0 },
-  'war-cleaver': { name: 'Fendoir de Gorrak', slot: 'weapon', cls: null, bonus: { atk: 10, def: -1 }, price: 0 },
-  'nature-wand': { name: 'Bâton de sève', slot: 'weapon', cls: ['fire', 'wand'], bonus: { mag: 4, mp: 10 }, price: 60 },
-  'storm-wand': { name: "Sceptre d'orage", slot: 'weapon', cls: ['fire', 'wand'], bonus: { mag: 8 }, price: 150 },
-  'shadow-wand': { name: "Baguette d'ombre", slot: 'weapon', cls: ['fire', 'wand'], bonus: { mag: 10, hp: -10 }, price: 0 },
-  'traveler-cloak': { name: 'Cape de voyageur', slot: 'armor', cls: null, bonus: { def: 2, hp: 10 }, price: 40 },
-  'leather-armor': { name: 'Armure de cuir', slot: 'armor', cls: null, bonus: { def: 4 }, price: 55 },
-  'steel-cuirass': { name: "Cuirasse d'acier", slot: 'armor', cls: ['knight'], bonus: { def: 7 }, price: 130 },
-  'plate-armor': { name: 'Armure de plates', slot: 'armor', cls: ['knight'], bonus: { def: 10, hp: 20 }, price: 230 },
-  'mage-mantle': { name: 'Mantelet de mage', slot: 'armor', cls: ['fire', 'wand'], bonus: { def: 3, mag: 3 }, price: 80 },
-  'wizard-robe': { name: "Robe d'archimage", slot: 'armor', cls: ['fire', 'wand'], bonus: { def: 5, mag: 5, mp: 15 }, price: 200 },
-  'leather-belt': { name: 'Ceinture de cuir', slot: 'charm', cls: null, bonus: { hp: 15 }, price: 35 },
-  'priest-circlet': { name: 'Diadème de prêtre', slot: 'head', cls: null, bonus: { mp: 15, mag: 2 }, price: 110 },
-  'ranger-boots': { name: 'Bottes de pisteur', slot: 'feet', cls: null, bonus: { hp: 10, def: 2 }, price: 0 },
-  'runed-bracers': { name: 'Brassards runiques', slot: 'charm', cls: null, bonus: { atk: 3, def: 3 }, price: 0, rar: 'rare' },
-  'royal-cape': { name: 'Cape royale de Brumeval', slot: 'charm', cls: null, bonus: { hp: 20, atk: 2, mag: 2, def: 3 }, price: 0, rar: 'epic' },
-  // trophées des Trois Fléaux
-  'ignavar-heart': { name: "Cœur d'Ignavar", icon: 'dragon-flame-token', slot: 'charm', cls: null, bonus: { hp: 60, atk: 6, mag: 6, crit: 5, burn: 40 }, price: 0, rar: 'legend', ilvl: 15 },
-  'gorgon-gaze': { name: 'Regard de Morgwen', icon: 'cursed-helmet', slot: 'head', cls: null, bonus: { def: 10, mag: 9, atk: 5, mp: 30, leech: 4 }, price: 0, rar: 'legend', ilvl: 13 },
-  'troll-stride': { name: 'Pas du roi troll', icon: 'frost-boots', slot: 'feet', cls: null, bonus: { hp: 80, def: 12, thorns: 20, regen: 2 }, price: 0, rar: 'legend', ilvl: 16 },
-  'dawn-blade': { name: 'Aube-de-Valbrune', icon: 'royal-king-sword', slot: 'weapon', cls: ['knight'], bonus: { atk: 30, crit: 8, critd: 30, leech: 5 }, price: 0, rar: 'legend', ilvl: 18 },
-  'scourge-staff': { name: 'Bâton des Trois Fléaux', icon: 'golden-healing-staff', slot: 'weapon', cls: ['fire', 'wand'], bonus: { mag: 30, mp: 40, crit: 8, critd: 25 }, price: 0, rar: 'legend', ilvl: 18 },
-};
-for (const id of ['runed-axe', 'shadow-wand', 'war-cleaver']) EQUIP[id].rar = 'rare';
-const STAT_FR = { hp: 'PV', mp: 'PM', atk: 'Force', mag: 'Magie', def: 'Défense', crit: 'Critique', critd: 'Dégâts critiques', leech: 'Vol de vie', regen: 'Régén. PM', gold: 'Or trouvé', mf: 'Butin rare', thorns: 'Épines', burn: 'Brûlure' };
-const STAT_PCT = { crit: 1, critd: 1, leech: 1, gold: 1, mf: 1, thorns: 1, burn: 1 };
-
-const XP_TABLE = [0, 0, 40, 95, 170, 260, 370, 500, 650, 820, 1010, 1220, 1450, 1700, 1980, 2280, 2600, 2950, 3330, 3740, 4180];
-
-// ------------------------------------------------------------------ butin généré
-const RARITY = {
-  common: { name: 'Commun', color: '#c9cfe8', mult: 1, affixes: 0, price: 1, w: 55 },
-  magic: { name: 'Magique', color: '#6fa8ff', mult: 1.1, affixes: 1, price: 2, w: 30 },
-  rare: { name: 'Rare', color: '#f4d35e', mult: 1.2, affixes: 3, price: 4, w: 12 },
-  epic: { name: 'Épique', color: '#c77dff', mult: 1.35, affixes: 4, price: 8, w: 2.7 },
-  legend: { name: 'Légendaire', color: '#ff8c3a', mult: 1.5, affixes: 5, price: 15, w: .3 },
-};
-const RAR_ORDER = ['common', 'magic', 'rare', 'epic', 'legend'];
-// [icône, nom, emplacement, niveau min, classes (k = chevalier, c = lanceurs de sorts), stat principale]
-const BASES = [
-  ['copper-sword', 'Épée de cuivre', 'weapon', 1, 'k', 'atk'], ['bronze-short-sword', 'Glaive de bronze', 'weapon', 2, 'k', 'atk'],
-  ['falchion', 'Fauchon', 'weapon', 4, 'k', 'atk'], ['bearded-axe', 'Hache barbue', 'weapon', 5, 'k', 'atk'],
-  ['spiked-iron-mace', 'Masse à pointes', 'weapon', 6, 'k', 'atk'], ['claymore', 'Claymore', 'weapon', 8, 'k', 'atk'],
-  ['iron-battle-axe', 'Hache de bataille', 'weapon', 9, 'k', 'atk'], ['chunky-war-hammer', 'Marteau de guerre', 'weapon', 10, 'k', 'atk'],
-  ['greatsword', 'Espadon', 'weapon', 11, 'k', 'atk'], ['executioner-axe', 'Hache du bourreau', 'weapon', 12, 'k', 'atk'],
-  ['flaming-sword', 'Épée flamboyante', 'weapon', 13, 'k', 'atk'], ['ice-axe', 'Hache de givre', 'weapon', 13, 'k', 'atk'],
-  ['holy-sword', 'Épée sacrée', 'weapon', 14, 'k', 'atk'], ['blue-crystal-sword', 'Lame de cristal', 'weapon', 15, 'k', 'atk'],
-  ['thunder-hammer', 'Marteau-tonnerre', 'weapon', 15, 'k', 'atk'], ['royal-king-sword', 'Épée du roi', 'weapon', 16, 'k', 'atk'],
-  ['apprentice-wand', "Baguette d'apprenti", 'weapon', 1, 'c', 'mag'], ['bone-wand', "Baguette d'os", 'weapon', 3, 'c', 'mag'],
-  ['arcane-wand', 'Baguette arcanique', 'weapon', 5, 'c', 'mag'], ['crystal-wand', 'Baguette de cristal', 'weapon', 7, 'c', 'mag'],
-  ['fire-wand', 'Baguette de feu', 'weapon', 8, 'c', 'mag'], ['ice-wand', 'Baguette de glace', 'weapon', 9, 'c', 'mag'],
-  ['fire-mage-staff', 'Bâton du pyromage', 'weapon', 10, 'c', 'mag'], ['blood-wand', 'Baguette de sang', 'weapon', 11, 'c', 'mag'],
-  ['golden-wand', 'Baguette dorée', 'weapon', 12, 'c', 'mag'], ['ice-mage-staff', 'Bâton du cryomage', 'weapon', 12, 'c', 'mag'],
-  ['holy-wand', 'Baguette sacrée', 'weapon', 13, 'c', 'mag'], ['lightning-mage-staff', 'Bâton de foudre', 'weapon', 14, 'c', 'mag'],
-  ['golden-healing-staff', 'Bâton de guérison', 'weapon', 15, 'c', 'mag'],
-  ['chain-coif', 'Coiffe de mailles', 'head', 1, null, 'def'], ['priest-circlet', 'Diadème', 'head', 3, 'c', 'mp'],
-  ['steel-helmet', "Casque d'acier", 'head', 4, 'k', 'def'], ['horned-helmet', 'Casque à cornes', 'head', 6, 'k', 'def'],
-  ['visored-helmet', 'Heaume à visière', 'head', 9, 'k', 'def'], ['barbarian-helmet', 'Casque barbare', 'head', 11, 'k', 'atk'],
-  ['fireproof-helmet', 'Casque ignifugé', 'head', 12, null, 'def'], ['frost-helmet', 'Casque de givre', 'head', 13, 'k', 'def'],
-  ['holy-helmet', 'Casque sacré', 'head', 14, null, 'mag'], ['cursed-helmet', 'Casque maudit', 'head', 15, null, 'atk'],
-  ['rogue-leather-armor', 'Cuir de rôdeur', 'armor', 2, null, 'def'], ['fur-cloak', 'Cape de fourrure', 'armor', 3, null, 'hp'],
-  ['ranger-tunic', 'Tunique de pisteur', 'armor', 4, null, 'def'], ['scale-mail', "Cotte d'écailles", 'armor', 5, 'k', 'def'],
-  ['mage-mantle', 'Mantelet de mage', 'armor', 5, 'c', 'mag'], ['mage-shoulder-pads', 'Spallières de mage', 'armor', 6, 'c', 'mag'],
-  ['chainmail-armor', 'Cotte de mailles', 'armor', 7, 'k', 'def'], ['frost-cloak', 'Cape de givre', 'armor', 9, null, 'hp'],
-  ['fireproof-cloak', 'Cape ignifugée', 'armor', 9, null, 'hp'], ['bone-armor', "Armure d'os", 'armor', 10, 'k', 'def'],
-  ['wizard-robe', "Robe d'archimage", 'armor', 11, 'c', 'mag'], ['crystal-breastplate', 'Plastron de cristal', 'armor', 12, 'k', 'def'],
-  ['holy-cloak', 'Cape sacrée', 'armor', 12, null, 'hp'], ['fireproof-chest-armor', 'Cuirasse ignifugée', 'armor', 13, 'k', 'def'],
-  ['frost-chest-armor', 'Cuirasse de givre', 'armor', 13, 'k', 'def'], ['cursed-cloak', 'Cape maudite', 'armor', 14, null, 'mag'],
-  ['holy-chest-armor', 'Cuirasse sacrée', 'armor', 15, 'k', 'def'], ['dragon-scale-armor', "Armure d'écailles de dragon", 'armor', 16, 'k', 'def'],
-  ['cursed-chest-armor', 'Cuirasse maudite', 'armor', 16, 'k', 'atk'],
-  ['leather-boots', 'Bottes de cuir', 'feet', 1, null, 'def'], ['fur-boots', 'Bottes fourrées', 'feet', 4, null, 'hp'],
-  ['chain-boots', 'Bottes de mailles', 'feet', 6, null, 'def'], ['steel-boots', "Solerets d'acier", 'feet', 8, 'k', 'def'],
-  ['iron-greaves', 'Grèves de fer', 'feet', 10, 'k', 'def'], ['frost-boots', 'Bottes de givre', 'feet', 12, null, 'hp'],
-  ['fireproof-boots', 'Bottes ignifugées', 'feet', 12, null, 'def'], ['dragon-scale-boots', "Bottes d'écailles", 'feet', 15, null, 'def'],
-  ['cursed-boots', 'Bottes maudites', 'feet', 16, null, 'atk'],
-  ['chain-belt', 'Ceinture de mailles', 'charm', 2, null, 'hp'], ['iron-bracers', 'Brassards de fer', 'charm', 3, null, 'def'],
-  ['ranger-bracers', 'Brassards de pisteur', 'charm', 4, null, 'atk'], ['runed-sash', 'Écharpe runique', 'charm', 6, null, 'mp'],
-  ['bone-bracers', "Brassards d'os", 'charm', 7, null, 'atk'], ['mage-sash', 'Écharpe de mage', 'charm', 7, 'c', 'mag'],
-  ['healing-cross-medallion', 'Médaillon de la croix', 'charm', 8, null, 'hp'], ['champion-belt', 'Ceinture de champion', 'charm', 9, null, 'hp'],
-  ['crystal-bracers', 'Brassards de cristal', 'charm', 10, null, 'def'], ['mana-spark-gem', "Gemme d'étincelle", 'charm', 10, null, 'mp'],
-  ['fireproof-belt', 'Ceinture ignifugée', 'charm', 11, null, 'hp'], ['frost-belt', 'Ceinture de givre', 'charm', 11, null, 'def'],
-  ['holy-beam-medallion', "Médaillon d'aube", 'charm', 12, null, 'mag'], ['mirror-clone-gem', 'Gemme miroir', 'charm', 13, null, 'mag'],
-  ['holy-belt', 'Ceinture sacrée', 'charm', 13, null, 'hp'], ['dragon-flame-token', 'Jeton de flamme', 'charm', 14, null, 'atk'],
-  ['cursed-belt', 'Ceinture maudite', 'charm', 15, null, 'atk'],
+// ------------------------------------------------------------------ objets
+const RARITY = [
+  { name: 'Commun', col: '#c9c9c9', aff: 0 },
+  { name: 'Magique', col: '#5b9bff', aff: 1 },
+  { name: 'Rare', col: '#f4d35e', aff: 3 },
+  { name: 'Épique', col: '#c77dff', aff: 4 },
+  { name: 'Légendaire', col: '#ff9a3c', aff: 4 },
 ];
-// affixes : [stat, suffixe (objets magiques), valeur = a + b × niveau d'objet, emplacements]
+const SLOTS = { weapon: 'Arme', head: 'Tête', chest: 'Torse', hands: 'Mains', feet: 'Pieds', ring: 'Anneau', amulet: 'Amulette' };
+const SLOT_ICONS = { sword: [63, 75], staff: [78, 85], bow: [86, 89], chest: [30, 47], head: [48, 62], hands: [16, 29], feet: [1, 15], ring: [90, 106], amulet: [107, 115] };
+const BASES = {
+  sword: ['Épée courte', 'Épée longue', 'Lame bâtarde', 'Épée de garde', 'Claymore du Val'],
+  staff: ['Bâton de frêne', 'Bâton gravé', 'Sceptre de cristal', 'Bâton runique', 'Crosse du savant'],
+  bow: ['Arc court', 'Arc de chasse', 'Arc long', 'Arc composite', 'Arc de guerre'],
+  head: ['Capuchon', 'Casque de cuir', 'Heaume', 'Casque à cornes', 'Couronne de fer'],
+  chest: ['Tunique', 'Brigandine', 'Cotte de mailles', 'Plastron', 'Armure de plaques'],
+  hands: ['Gants de cuir', 'Mitaines', 'Gantelets', 'Gants de mailles', 'Poignes de fer'],
+  feet: ['Bottes de cuir', 'Chausses', 'Grèves', 'Bottes ferrées', 'Solerets'],
+  ring: ['Anneau de cuivre', "Anneau d'argent", "Chevalière", 'Anneau gravé', "Anneau d'or"],
+  amulet: ['Pendentif', 'Talisman', 'Amulette', 'Médaillon', 'Torque'],
+};
+// affixes : [clé, libellé, valeur de base par niveau, arrondi]
 const AFFIXES = [
-  ['hp', 'de vitalité', 4, 2.2, 'weapon head armor feet charm'], ['mp', "de l'esprit", 3, 1.4, 'weapon head armor charm'],
-  ['atk', 'de force', 1, .45, 'weapon head feet charm'], ['mag', 'du sage', 1, .45, 'weapon head armor charm'],
-  ['def', 'du rempart', 1, .4, 'head armor feet charm'], ['crit', 'de précision', 2, .22, 'weapon head charm'],
-  ['critd', 'du bourreau', 8, 1.4, 'weapon charm'], ['leech', 'du vampire', 1, .14, 'weapon charm'],
-  ['regen', 'de méditation', 1, .1, 'head armor charm'], ['gold', 'de fortune', 5, 1.2, 'head feet charm'],
-  ['mf', 'du chineur', 5, 1.2, 'head feet charm'], ['thorns', 'des ronces', 6, .8, 'armor feet'], ['burn', 'des braises', 8, 1.5, 'weapon charm'],
+  ['for', 'Force', .13, 1], ['dex', 'Dextérité', .13, 1], ['con', 'Constitution', .12, 1], ['int', 'Intelligence', .13, 1], ['sag', 'Sagesse', .13, 1], ['cha', 'Charisme', .12, 1],
+  ['hp', 'PV max', 2.2, 1], ['dmg', '% de dégâts', 1.1, 1], ['crit', '% de critique', .5, 1], ['critd', '% de dégâts critiques', 2.5, 1],
+  ['armor', 'Armure', 1.6, 1], ['regen', 'PV par seconde', .12, 10], ['leech', '% de vol de vie', .25, 10], ['cdr', '% de recharge réduite', .8, 1],
+  ['speed', '% de vitesse de déplacement', .6, 1], ['stam', 'Endurance max', 1, 1], ['resgen', '% de régénération de ressource', 2, 1],
 ];
-const NAME_A = ['Croc', 'Chant', 'Murmure', 'Serment', 'Éclat', 'Souffle', 'Cri', 'Larme', 'Ombre', 'Cœur', 'Voile', 'Écho', 'Sceau', 'Regard'];
-const NAME_B = ['Cendre', 'Givre', 'Brume', 'Orage', 'Ronce', 'Lune', 'Braise', 'Aube', 'Fer', 'Tempête', 'Ossement', 'Marée', 'Épine', 'Crépuscule', 'Cristal', 'Corbeau'];
+const SUFFIX = { for: 'du Taureau', dex: 'du Lynx', con: "de l'Ours", int: 'du Hibou', sag: 'du Sage', cha: 'du Héraut', hp: 'de Vigueur', dmg: 'de Carnage', crit: 'de Précision', critd: 'de Ruine',
+  armor: 'du Rempart', regen: 'de Jouvence', leech: 'du Vampire', cdr: 'de Célérité', speed: 'du Vent', stam: "d'Endurance", resgen: 'de Ferveur' };
+const RARE_NAMES = ['Croc', 'Murmure', 'Serment', 'Fléau', 'Éclat', 'Ombre', 'Chant', 'Brasier', 'Sentinelle', 'Lien', 'Cri', 'Voile'];
+const RARE_OF = ['du Val', 'des Brumes', "de l'Aube", 'du Crépuscule', 'des Anciens', 'de Brumeval', 'des Cendres', 'du Loup', 'des Tempêtes', 'du Gardien'];
+// légendaires : bonus unique géré en combat
+const UNIQUES = [
+  { key: 'croc', slot: 'weapon', cls: 'warrior', name: 'Croc-de-Brume', icon: 72, text: 'Les coups critiques font saigner (60 % en 4 s) et rendent 3 % des PV.', aff: { for: 4, crit: 6, dmg: 12 } },
+  { key: 'hiver', slot: 'weapon', cls: 'mage', name: "Bâton de l'Hiver éternel", icon: 81, text: 'Nova de givre se recharge deux fois plus vite ; vos traits ralentissent.', aff: { int: 4, cdr: 8, dmg: 10 } },
+  { key: 'vent', slot: 'weapon', cls: 'archer', name: 'Murmure du Vent', icon: 88, text: 'Une flèche sur quatre se divise en trois.', aff: { dex: 4, crit: 5, speed: 6 } },
+  { key: 'couronne', slot: 'head', name: 'Couronne du Roi déchu', icon: 62, text: '+1 fiole de soin.', aff: { con: 3, hp: 30, sag: 2 } },
+  { key: 'cuirasse', slot: 'chest', name: 'Cuirasse de Varek', icon: 40, text: 'Réduit tous les dégâts subis de 12 % et renvoie 30 % des coups au corps à corps.', aff: { con: 3, armor: 20 } },
+  { key: 'ombre', slot: 'feet', name: "Bottes de l'Ombre", icon: 14, text: 'Les roulades coûtent 40 % d\'endurance en moins et durent plus longtemps.', aff: { dex: 3, speed: 10 } },
+  { key: 'flamme', slot: 'ring', name: 'Anneau de la Flamme-Cœur', icon: 104, text: 'Vos coups enflamment (40 % en 3 s).', aff: { dmg: 10, crit: 4 } },
+  { key: 'malkar', slot: 'amulet', name: 'Œil de Malkar', icon: 113, text: '+25 % de dégâts, mais -10 % de PV max.', aff: { int: 3, for: 3, dex: 3 } },
+];
+// chances de rareté d'un objet trouvé (sur 1000), avant bonus
+const RARITY_ODDS = [0, 260, 60, 12, 2.5];
 
-// ------------------------------------------------------------------ talents
-// Trois branches par classe, cinq paliers. Un palier demande 2 points de plus dans sa branche que le précédent.
-// d : texte ({v} = valeur au rang suivant ou actuel), per : valeur par rang ; pct = % des stats, add = bonus plats, hook = effet en combat, skill = nouvelle technique
-const TALENTS = {
-  knight: [
-    { name: 'Rempart', color: '#9fc3ff', nodes: [
-      { id: 'k_iron', name: 'Peau de fer', max: 3, d: 'Défense +{v} %', per: 6, pct: { def: .06 } },
-      { id: 'k_tough', name: 'Robustesse', max: 3, d: 'PV max +{v} %', per: 5, pct: { hp: .05 } },
-      { id: 'k_riposte', name: 'Riposte', max: 1, d: '25 % de chances de contre-attaquer quand un ennemi te frappe au corps à corps.', hook: { riposte: .25 } },
-      { id: 'k_bastion', name: 'Bastion', max: 2, d: 'Rempart : +{v} % de réduction et 2,5 s de plus.', per: 10, hook: { guardUp: .1 } },
-      { id: 'k_last', name: 'Dernier rempart', max: 1, d: 'Une fois par combat, un coup mortel te laisse à 1 PV et lève un Rempart.', hook: { cheatDeath: 1 } },
-    ] },
-    { name: 'Lame', color: '#ff9a7a', nodes: [
-      { id: 'k_edge', name: 'Tranchant', max: 3, d: 'Force +{v} %', per: 5, pct: { atk: .05 } },
-      { id: 'k_eye', name: 'Œil du bretteur', max: 3, d: 'Critique +{v} %', per: 3, add: { crit: 3 } },
-      { id: 'k_bleed', name: 'Saignée', max: 1, d: 'Tes attaques physiques ont 30 % de chances de faire saigner (dégâts pendant 3 s).', hook: { bleed: .3 } },
-      { id: 'k_exec', name: 'Exécution', max: 2, d: '+{v} % de dégâts contre les ennemis sous 30 % de PV.', per: 25, hook: { execute: .25 } },
-      { id: 'k_storm', name: "Tempête d'acier", max: 1, d: 'Nouvelle technique : quatre coups éclair sur les ennemis proches.',
-        skill: { id: 'steelstorm', name: "Tempête d'acier", cost: 16, lvl: 1, kind: 'atk', mult: .85, hits: 4, anim: 'atk', desc: 'Quatre coups éclair sur les ennemis proches.' } },
-    ] },
-    { name: 'Vaillance', color: '#ffd36b', nodes: [
-      { id: 'k_endure', name: 'Endurance', max: 3, d: 'Régénération de PM +{v}', per: 1, add: { regen: 1 } },
-      { id: 'k_second', name: 'Second souffle', max: 2, d: 'Une fois par combat, sous 30 % de PV, récupère {v} % de tes PV.', per: 15, hook: { secondWind: .15 } },
-      { id: 'k_shield', name: "Frappe d'airain", max: 2, d: "Frappe du bouclier : +{v} % de chances d'étourdir.", per: 15, hook: { stunUp: .15 } },
-      { id: 'k_loot', name: 'Butin du vétéran', max: 3, d: 'Or trouvé +{v} %, butin rare +{v} %', per: 10, add: { gold: 10, mf: 10 } },
-      { id: 'k_rally', name: 'Cri de ralliement', max: 1, d: 'Nouvelle technique : soigne 30 % des PV et augmente la Force de 30 % pendant 8 s.',
-        skill: { id: 'rally', name: 'Cri de ralliement', cost: 12, lvl: 1, kind: 'buff', anim: 'atk2', desc: 'Soin de 30 % et Force +30 % pendant 8 s.' } },
-    ] },
-  ],
-  fire: [
-    { name: 'Brasier', color: '#ff8a4a', nodes: [
-      { id: 'f_pyro', name: 'Pyromanie', max: 3, d: 'Magie +{v} %', per: 5, pct: { mag: .05 } },
-      { id: 'f_focus', name: 'Focalisation', max: 3, d: 'Critique +{v} %, dégâts critiques +{v}0 %', per: 3, add: { crit: 3, critd: 10 } },
-      { id: 'f_splash', name: 'Boule instable', max: 1, d: 'La Boule de feu éclabousse les autres ennemis (40 % des dégâts).', hook: { splash: .4 } },
-      { id: 'f_heat', name: 'Surchauffe', max: 2, d: '+{v} % de dégâts magiques tant que tes PM dépassent la moitié.', per: 12, hook: { overheat: .12 } },
-      { id: 'f_nova', name: 'Supernova', max: 1, d: 'Nouvelle technique : une explosion ravageuse sur une large zone.',
-        skill: { id: 'nova', name: 'Supernova', cost: 34, lvl: 1, kind: 'mag', mult: 2.9, all: true, burn: .6, anim: 'cast', meteor: true, desc: 'Dégâts massifs dans une large zone.' } },
-    ] },
-    { name: 'Cendres', color: '#ffb25a', nodes: [
-      { id: 'f_embers', name: 'Braises tenaces', max: 3, d: 'Dégâts de brûlure +{v} %', per: 20, add: { burn: 20 } },
-      { id: 'f_ignite', name: 'Combustion vive', max: 2, d: '+{v} % de chances de brûler', per: 15, hook: { burnChance: .15 } },
-      { id: 'f_spread', name: 'Propagation', max: 1, d: "Quand un ennemi qui brûle meurt, la brûlure gagne les autres.", hook: { spread: 1 } },
-      { id: 'f_combust', name: 'Combustion améliorée', max: 2, d: 'Combustion inflige ×{v} au lieu de ×2 sur une cible qui brûle.', per: .5, base: 2, hook: { combustUp: .5 } },
-      { id: 'f_wall', name: 'Mur de flammes', max: 1, d: 'Nouvelle technique : un cône de flammes qui enflamme à coup sûr.',
-        skill: { id: 'firewall', name: 'Mur de flammes', cost: 14, lvl: 1, kind: 'mag', mult: .8, all: true, burn: 1, anim: 'jet', desc: 'Touche et brûle tout ce qui est devant toi.' } },
-    ] },
-    { name: 'Phénix', color: '#ffd76b', nodes: [
-      { id: 'f_mana', name: 'Réserve de mana', max: 3, d: 'PM max +{v} %', per: 8, pct: { mp: .08 } },
-      { id: 'f_skin', name: 'Peau de braise', max: 3, d: 'PV max +{v} %, Défense +{v2}', per: 4, per2: 2, pct: { hp: .04 }, add: { def: 2 } },
-      { id: 'f_siphon', name: 'Siphon', max: 2, d: 'Récupère {v} PM à chaque ennemi vaincu.', per: 5, hook: { siphon: 5 } },
-      { id: 'f_aura', name: 'Aura ardente', max: 1, d: 'Les ennemis qui te frappent au corps à corps ont 35 % de chances de brûler.', hook: { aura: .35 } },
-      { id: 'f_phoenix', name: 'Renaissance du phénix', max: 1, d: 'Une fois par combat, tu renais de tes cendres avec 40 % de tes PV.', hook: { revive: .4 } },
-    ] },
-  ],
-  wand: [
-    { name: 'Arcanes', color: '#b79bff', nodes: [
-      { id: 'w_lore', name: 'Savoir arcanique', max: 3, d: 'Magie +{v} %', per: 5, pct: { mag: .05 } },
-      { id: 'w_double', name: 'Flèche double', max: 1, d: 'La Flèche arcanique tire un second trait (60 % des dégâts).', hook: { doubleArrow: .6 } },
-      { id: 'w_reso', name: 'Résonance', max: 3, d: 'Critique +{v} %', per: 3, add: { crit: 3 } },
-      { id: 'w_sphere', name: 'Sphère instable', max: 2, d: "La Sphère d'éther touche aussi les autres ennemis ({v} % des dégâts).", per: 30, hook: { sphereSplash: .3 } },
-      { id: 'w_stars', name: "Pluie d'étoiles", max: 1, d: 'Nouvelle technique : cinq étoiles frappent des ennemis au hasard, sans tenir compte de leur défense.',
-        skill: { id: 'starfall', name: "Pluie d'étoiles", cost: 20, lvl: 1, kind: 'mag', mult: .9, hits: 5, pierce: true, anim: 'sphere', proj: 'arcane', desc: 'Cinq frappes qui ignorent la défense.' } },
-    ] },
-    { name: 'Esprits', color: '#7fe0a8', nodes: [
-      { id: 'w_heal', name: 'Soins renforcés', max: 3, d: 'Soin +{v} %', per: 15, hook: { healUp: .15 } },
-      { id: 'w_barrier', name: "Barrière d'éther", max: 2, d: 'Barrière : +{v} % de réduction des dégâts.', per: 10, hook: { barrierUp: .1 } },
-      { id: 'w_guard', name: 'Esprit protecteur', max: 3, d: 'PV max +{v} %', per: 5, pct: { hp: .05 } },
-      { id: 'w_pure', name: 'Purification', max: 1, d: 'Soin te rend aussi 10 PM.', hook: { healMana: 10 } },
-      { id: 'w_commune', name: 'Communion', max: 1, d: 'Nouvelle technique : soigne 60 % des PV, purge les altérations et lève une Barrière (5 s).',
-        skill: { id: 'commune', name: 'Communion', cost: 20, lvl: 1, kind: 'heal', pct: .6, barrier: 2, anim: 'cast', desc: 'Grand soin et Barrière pendant 5 s.' } },
-    ] },
-    { name: 'Errance', color: '#8fd3ff', nodes: [
-      { id: 'w_step', name: 'Pas léger', max: 3, d: '{v} % de chances d\'esquiver une attaque', per: 4, hook: { dodge: .04 } },
-      { id: 'w_eye', name: 'Œil du chineur', max: 3, d: 'Butin rare +{v} %', per: 10, add: { mf: 10 } },
-      { id: 'w_purse', name: 'Bourse du voyageur', max: 2, d: 'Or trouvé +{v} %', per: 15, add: { gold: 15 } },
-      { id: 'w_med', name: 'Méditation', max: 3, d: 'Régénération de PM +{v}', per: 1, add: { regen: 1 } },
-      { id: 'w_pact', name: 'Pacte des esprits', max: 1, d: 'Toutes les 3 s en combat, 35 % de chances qu\'un esprit frappe un ennemi.', hook: { spiritPact: .35 } },
-    ] },
-  ],
+// ------------------------------------------------------------------ carte du Val de Brumeval (pixels de la carte peinte)
+const MAPW = 2400, MAPH = 1700;
+const RIVER = [[1290, -20], [1240, 180], [1130, 380], [1080, 560], [1110, 760], [1010, 930], [1060, 1120], [1230, 1290], [1300, 1480], [1380, 1720]];
+const LAKE = { x: 560, y: 1140, rx: 150, ry: 85 };
+const ROADS = [
+  [[820, 1080], [960, 1110], [1080, 1125], [1230, 1150], [1400, 1200], [1560, 1250]], // vers le camp
+  [[820, 1080], [760, 930], [680, 780], [600, 650], [700, 520], [880, 430], [1050, 380], [1180, 300]], // vers la tour par le bois
+  [[820, 1080], [700, 1240], [560, 1330], [420, 1380], [300, 1450]], // vers le marais et la crypte
+  [[960, 1110], [1040, 950], [1110, 820], [1290, 700], [1480, 620], [1650, 560]], // vers les ruines
+  [[1650, 560], [1840, 420], [2050, 210]], // vers le col du Nord
+  [[820, 1080], [840, 1300], [880, 1560], [900, 1720]], // route du Sud (fermée)
+];
+const FORESTS = [{ x: 560, y: 640, r: 330 }, { x: 1900, y: 1000, r: 260 }, { x: 330, y: 330, r: 220 }, { x: 1500, y: 900, r: 140 }, { x: 1250, y: 1500, r: 160 }];
+const MARSH = { x: 380, y: 1360, r: 290 };
+const FIELDS = { x: 1080, y: 1230, r: 170 };
+// lieux : town (village), lair (gardien), poi (point de repos), gate (passage fermé)
+const PLACES = [
+  { id: 'brumeval', name: 'Brumeval', kind: 'town', x: 820, y: 1080, desc: 'Le village. Marchand, auberge (repos) et Ysolde.' },
+  { id: 'moulin', name: 'Moulin de Haute-Prée', kind: 'poi', x: 1150, y: 1205, desc: 'Un moulin abandonné. Les brigands rôdent dans les champs.' },
+  { id: 'bois', name: 'Bois des Murmures', kind: 'zone', x: 560, y: 640, desc: 'Une forêt dense où les morts ne dorment plus.' },
+  { id: 'camp', name: 'Camp de Varek', kind: 'lair', x: 1560, y: 1250, boss: 'varek', lvl: 5, biome: 'camp', desc: 'Le repaire de Varek le Balafré et de ses brigands.' },
+  { id: 'ruines', name: 'Ruines de Saint-Aldo', kind: 'lair', x: 1650, y: 560, boss: 'champion', lvl: 7, biome: 'ruines', desc: "Une abbaye en ruine, gardée par un champion d'os." },
+  { id: 'marais', name: 'Marais de Fiel', kind: 'zone', x: 420, y: 1330, desc: 'Brume épaisse, eaux noires et goules affamées.' },
+  { id: 'crypte', name: 'Crypte des Noyés', kind: 'lair', x: 300, y: 1450, boss: 'matron', lvl: 8, biome: 'marais', desc: 'Sous les eaux, la Mère des goules veille sur sa couvée.' },
+  { id: 'tour', name: 'Tour de Malkar', kind: 'lair', x: 1180, y: 290, boss: 'malkar', lvl: 10, biome: 'tour', need: 10, desc: "Le mage Malkar y entretient la malédiction du Val. Il faut être de niveau 10 pour forcer le sceau." },
+  { id: 'col', name: 'Col du Nord', kind: 'gate', x: 2050, y: 210, desc: "Le chemin vers le reste du monde. Il s'ouvrira quand la malédiction sera levée." },
+  { id: 'sud', name: 'Route du Sud', kind: 'gate', x: 900, y: 1660, desc: 'Un éboulement bloque la route. (Bientôt.)' },
+];
+// groupes d'ennemis qui patrouillent sur la carte : position, niveau, composition, décor de l'arène
+const GROUPS = [
+  { id: 'g1', x: 990, y: 1010, lvl: 1, comp: ['bandit'], biome: 'plaine' },
+  { id: 'g2', x: 1120, y: 1290, lvl: 1, comp: ['bandit', 'bandit'], biome: 'plaine' },
+  { id: 'g3', x: 690, y: 960, lvl: 2, comp: ['ghoul'], biome: 'foret' },
+  { id: 'g4', x: 1280, y: 1110, lvl: 2, comp: ['bandit', 'brute'], biome: 'plaine' },
+  { id: 'g5', x: 640, y: 780, lvl: 2, comp: ['ghoul', 'ghoul'], biome: 'foret' },
+  { id: 'g6', x: 470, y: 610, lvl: 3, comp: ['ghoul', 'ghoul', 'ghoul'], biome: 'foret' },
+  { id: 'g7', x: 1430, y: 1180, lvl: 3, comp: ['bandit', 'bandit', 'brute'], biome: 'camp' },
+  { id: 'g8', x: 380, y: 520, lvl: 4, comp: ['ghoul', 'necro'], biome: 'foret' },
+  { id: 'g9', x: 1640, y: 1340, lvl: 4, comp: ['brute', 'brute'], biome: 'camp' },
+  { id: 'g10', x: 1210, y: 760, lvl: 4, comp: ['skel', 'skel'], biome: 'plaine' },
+  { id: 'g11', x: 1390, y: 650, lvl: 5, comp: ['skel', 'skel', 'necro'], biome: 'ruines' },
+  { id: 'g12', x: 1760, y: 640, lvl: 6, comp: ['skel', 'skel', 'skel'], biome: 'ruines' },
+  { id: 'g13', x: 560, y: 1310, lvl: 5, comp: ['ghoul', 'ghoul', 'necro'], biome: 'marais' },
+  { id: 'g14', x: 360, y: 1210, lvl: 6, comp: ['ghoul', 'ghoul', 'ghoul', 'ghoul'], biome: 'marais' },
+  { id: 'g15', x: 1560, y: 480, lvl: 7, comp: ['skel', 'necro', 'necro'], biome: 'ruines' },
+  { id: 'g16', x: 220, y: 1340, lvl: 7, comp: ['necro', 'ghoul', 'brute'], biome: 'marais' },
+  { id: 'g17', x: 860, y: 470, lvl: 8, comp: ['skel', 'skel', 'necro'], biome: 'foret' },
+  { id: 'g18', x: 1010, y: 360, lvl: 9, comp: ['skel', 'brute', 'necro', 'skel'], biome: 'tour' },
+  { id: 'g19', x: 1330, y: 360, lvl: 9, comp: ['necro', 'necro', 'skel'], biome: 'tour' },
+  { id: 'g20', x: 1880, y: 470, lvl: 8, comp: ['skel', 'skel', 'brute', 'necro'], biome: 'ruines' },
+  { id: 'g21', x: 1900, y: 1050, lvl: 6, comp: ['bandit', 'bandit', 'brute', 'bandit'], biome: 'foret' },
+  { id: 'g22', x: 300, y: 860, lvl: 5, comp: ['ghoul', 'ghoul', 'brute'], biome: 'foret' },
+];
+
+// ------------------------------------------------------------------ quêtes et dialogues
+const QUESTS = {
+  main: { name: 'La malédiction du Val', steps: [
+    "Parler à Ysolde, sur la place de Brumeval.",
+    "Gagner en force : atteindre le niveau 10.",
+    'Forcer le sceau de la Tour de Malkar et vaincre le mage.',
+    'La malédiction est levée. Le Col du Nord est ouvert.',
+  ] },
+  tobin: { name: 'Marchandises volées', goal: 6, kill: ['bandit', 'brute'], text: 'Tuer des brigands ou des cogneurs', reward: { gold: 120, item: 1 } },
+  bors: { name: 'Les morts qui marchent', goal: 10, kill: ['ghoul', 'skel', 'necro'], text: 'Abattre des morts-vivants', reward: { gold: 200, item: 2 } },
+  guardians: { name: 'Les trois gardiens', goal: 3, text: 'Vaincre Varek, le Champion d\'os et la Mère des goules', reward: { gold: 500, item: 3 } },
 };
